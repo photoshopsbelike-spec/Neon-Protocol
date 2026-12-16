@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEON PROTOCOL — V3.2 · управление аккаунтами и событиями</title>
+<title>NEON PROTOCOL — V3.7 · исправления аккаунтов и событий</title>
 <style>
 :root{--bg:#090d13;--panel:#111923;--panel2:#151f2b;--line:#263545;--text:#e7f0f7;--muted:#8293a4;--cyan:#42e8e0;--pink:#ff4fa3;--violet:#9d7bff;--green:#61e6a6;--danger:#ff647c;--glow:0 0 22px #42e8e022}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#15323c 0,transparent 34%),radial-gradient(ellipse at 0 30%,#20152b 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.45 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -33,7 +33,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.main-grid>.grid{align-content:start}.main-grid>.grid>.panel{min-height:150px}.trainer .task{transition:border-color .18s,background .18s}.trainer .task:hover{border-color:var(--cyan)}.stat{background:#0b141d;border:1px solid var(--line);border-radius:11px;padding:13px}.stat strong{font-size:24px;display:block;color:var(--cyan)}.stat span{font-size:11px;color:var(--muted)}
 .progress{height:7px;background:#263340;border-radius:20px;overflow:hidden;margin:9px 0}.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet));width:0%;border-radius:20px}
 .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 13px}.sectionhead h2{font-size:18px;margin:0}
-.stagebar{display:flex;align-items:center;gap:0;margin:22px 0 18px;position:relative}.stage{flex:1;display:flex;align-items:center;gap:7px;min-width:0}.stage:after{content:"";height:2px;background:#334452;flex:1;margin:0 7px}.stage:last-child:after{display:none}.diamond{width:11px;height:11px;transform:rotate(45deg);border:1px solid #647585;background:#111923;flex:none}.stage.current .diamond{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 12px var(--cyan)}.stage.passed .diamond{background:var(--green);border-color:var(--green)}.stage-label{font-size:10px;color:var(--muted);white-space:nowrap}.stage.current .stage-label{color:var(--cyan)}
+.stagebar{display:flex;align-items:center;gap:0;margin:22px 0 18px;position:relative}.stage{flex:1;display:flex;align-items:center;gap:7px;min-width:0}.stage:after{content:"";height:2px;background:#334452;flex:1;margin:0 7px}.stage:last-child:after{display:none}.diamond{width:11px;height:11px;transform:rotate(45deg);border:1px solid #647585;background:#111923;flex:none}.stage.current .diamond{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 12px var(--cyan)}.stage.passed .diamond{background:#42e8e0;border-color:#42e8e0;box-shadow:0 0 8px #42e8e044}.stage-label{font-size:10px;color:var(--muted);white-space:nowrap}.stage.current .stage-label{color:var(--cyan)}
 .dots{border:1px solid var(--line);background:#111923;border-radius:8px;padding:5px 9px;color:var(--muted);font-size:20px;line-height:1;margin-left:5px}
 .two-col{grid-template-columns:1fr 1fr}.inputrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.field{background:#0b141d;border:1px solid #304150;color:var(--text);padding:10px 11px;border-radius:8px;min-width:0;max-width:100%}.field:focus{outline:1px solid var(--cyan);border-color:var(--cyan)}.field.grow{flex:1}
 .notice{border:1px solid #725d37;background:#292317;color:#e7d5a8;border-radius:9px;padding:11px 13px;font-size:12px;margin-top:12px}.empty{border:1px dashed #3b4b59;border-radius:12px;padding:25px;text-align:center;color:var(--muted)}
@@ -233,9 +233,9 @@ header{
 
 
 /* Registration gate — based on the supplied NEON PROTOCOL PSD layout */
-.registration-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:auto;padding:28px 16px;background:radial-gradient(ellipse at 18% 12%,rgba(0,226,255,.10),transparent 36%),radial-gradient(ellipse at 86% 80%,rgba(165,92,255,.12),transparent 36%),#070b12}
+.registration-screen{--cyan:#42e8e0;position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:auto;padding:28px 16px;background:radial-gradient(ellipse at 18% 12%,rgba(0,226,255,.10),transparent 36%),radial-gradient(ellipse at 86% 80%,rgba(165,92,255,.12),transparent 36%),#070b12}
 .registration-card{width:min(720px,100%);padding:30px 34px 26px;border:1px solid #438bd0;border-radius:4px;background:linear-gradient(145deg,#111d2a,#0c1520);box-shadow:0 0 0 1px #8b5bff18,0 0 30px #1477b522,inset 0 1px #ffffff0b}
-.registration-title{text-align:center;font-size:clamp(23px,4vw,34px);line-height:1.15;font-weight:850;margin:0 0 8px}
+.registration-screen .textlink{color:#42e8e0!important}.registration-screen .registration-password-toggle{color:#42e8e0!important}.registration-title{text-align:center;font-size:clamp(23px,4vw,34px);line-height:1.15;font-weight:850;margin:0 0 8px}
 .registration-wordmark{text-align:center;font-weight:900;letter-spacing:.13em;font-size:clamp(19px,3vw,27px);color:#42e8e0;text-shadow:0 0 14px #42e8e066;background:#080e17;padding:7px 12px;margin:0 auto 10px;width:max-content;max-width:100%}
 .registration-subtitle{text-align:center;color:#e7f0f7;font-size:clamp(16px,2.5vw,22px);font-weight:700;margin:0 0 22px}
 .registration-grid{display:grid;grid-template-columns:minmax(160px,.9fr) minmax(0,1.3fr);gap:10px 14px;align-items:center}
@@ -340,13 +340,15 @@ header{
 
  <div class="menurow">Текущий этап: <b id="profileStage">Погружение</b></div>
  <div class="menurow">Почта: <b id="profileEmail">—</b></div>
+ <div class="menurow">Стартовый вес: <b id="profileStartWeight">—</b></div>
+ <div class="menurow">Целевой вес: <b id="profileTargetWeight">—</b></div>
  
  <div class="menurow"><b>Цвет интерфейса</b><div class="themechips">
   <button class="chip" style="background:#42e8e0" onclick="setTheme('#42e8e0')"></button><button class="chip" style="background:#ff4fa3" onclick="setTheme('#ff4fa3')"></button><button class="chip" style="background:#9d7bff" onclick="setTheme('#9d7bff')"></button><button class="chip" style="background:#61e6a6" onclick="setTheme('#61e6a6')"></button><button class="chip" style="background:#579dff" onclick="setTheme('#579dff')"></button><button class="chip" style="background:#e8edf2" onclick="setTheme('#e8edf2')" title="Белая"></button><button class="chip" style="background:#f4d35e" onclick="setTheme('#f4d35e')" title="Жёлтая"></button>
  </div></div>
  <button class="btn secondary" style="width:100%;margin-top:12px" onclick="openAdmin()">Режим администратора ↗</button>
  <button class="btn account-logout" type="button" onclick="logoutAccount()">Выйти из аккаунта</button>
- <div class="small muted" style="margin-top:7px">Демо-профиль. Настройки находятся только здесь.</div>
+ <div class="small muted" style="margin-top:7px">Данные профиля и настройки этого аккаунта.</div>
 </div>
 <div class="stagebar" id="stageBar"><button class="stage passed" type="button" onclick="showStage(0)" aria-label="Этап 1: Старт"><span class="diamond"></span><span class="stage-label">Старт</span></button><button class="stage current" type="button" onclick="showStage(1)" aria-label="Этап 2: Погружение"><span class="diamond"></span><span class="stage-label">Погружение</span></button><button class="stage " type="button" onclick="showStage(2)" aria-label="Этап 3: Ориентиры"><span class="diamond"></span><span class="stage-label">Ориентиры</span></button><button class="stage " type="button" onclick="showStage(3)" aria-label="Этап 4: Корректировка"><span class="diamond"></span><span class="stage-label">Корректировка</span></button><button class="stage " type="button" onclick="showStage(4)" aria-label="Этап 5: Закрепление"><span class="diamond"></span><span class="stage-label">Закрепление</span></button><button class="dots" title="Подробнее об этапах" onclick="openModal('stagesModal')">···</button></div>
 <nav id="mainNav">
@@ -436,6 +438,10 @@ function renderStats(){
  
  renderTaskList();let done=state.taskDefs.filter(t=>!!state.tasks[t.key]).length;$("goalValue").textContent=done+"/"+state.taskDefs.length;$("taskProgress").textContent="Выполнено целей: "+done+" из "+state.taskDefs.length;
  let xpFill=$("xpTrackFill");if(xpFill){let fill=state.xp<=0?0:Math.min(100,(Math.log1p(state.xp)/Math.log1p(5000))*100);xpFill.style.width=fill+"%";xpFill.style.filter="drop-shadow(0 0 7px var(--cyan))";}if($("profileName"))$("profileName").textContent=state.displayName||state.users?.[0]?.name||"Алина";if($("profileStage"))$("profileStage").textContent=["Старт","Погружение","Установка ориентиров","Корректировка","Закрепление"][state.stage-1]||"Погружение";$("profileEmail").textContent=state.email||"—";
+ let profileStart=state.profile?.startWeight??state.users?.[0]?.weight;
+ let profileTarget=state.profile?.targetWeight??state.users?.[0]?.targetWeight;
+ if($("profileStartWeight"))$("profileStartWeight").textContent=profileStart!==null&&profileStart!==undefined&&profileStart!==""?String(profileStart)+" кг":"—";
+ if($("profileTargetWeight"))$("profileTargetWeight").textContent=profileTarget!==null&&profileTarget!==undefined&&profileTarget!==""?String(profileTarget)+" кг":"—";
  let promptText="На первом этапе перед первым вводом появится напоминание установить шагомер."; 
  let activityPrompt=$("activityStepPrompt");if(activityPrompt)activityPrompt.textContent=promptText;
  let stepsInput=$("stepsInput2");if(stepsInput)stepsInput.value=state.steps??"";
@@ -516,7 +522,8 @@ async function openAdmin(){
  const button=document.querySelector('button[onclick="openAdmin()"]');if(button)button.disabled=true;
  try{
   const {data,error}=await supabaseClient.from("profiles").select("role").eq("id",authUser.id).maybeSingle();
-  if(error||data?.role!=="admin"){if(button)button.style.display="none";notify("Доступ запрещён: у этого аккаунта нет роли администратора.");return;}
+  if(error){notify("Не удалось проверить роль администратора: "+error.message);return;}
+  if(data?.role!=="admin"){notify("Доступ запрещён: у этого аккаунта нет роли администратора.");return;}
   state.admin=true;document.body.classList.add("admin-mode");document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));$("admin").classList.add("active");$("accountMenu").classList.remove("show");await renderAdmin("users");
  }catch(e){notify("Не удалось проверить права администратора: "+(e.message||e));}
  finally{if(button)button.disabled=false;}
@@ -726,9 +733,26 @@ async function saveCloudUser(userId){
  if(profileResult.error){notify('Не удалось обновить имя профиля: '+profileResult.error.message);return;}
  const stateResult=await supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:x,updated_at:now},{onConflict:'user_id'});
  if(stateResult.error){notify('Имя профиля обновлено, но данные не сохранены: '+stateResult.error.message);return;}
- r.state=x;r.updatedAt=now;r.profile.display_name=name;cloudAdminUsers.set(userId,r);notify('Изменения сохранены в Supabase.');viewCloudUser(userId,name,'home');
+ r.state=x;r.updatedAt=now;r.profile.display_name=name;cloudAdminUsers.set(userId,r);syncAdminEditedCurrentAccount(userId,x);notify('Изменения сохранены в Supabase.');viewCloudUser(userId,name,'home');
 }
-async function persistCloudAdminState(userId){const r=cloudAdminUsers.get(userId);if(!r)return false;const now=new Date().toISOString();const {error}=await supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:r.state,updated_at:now},{onConflict:'user_id'});if(error){notify('Не удалось сохранить изменения: '+error.message);return false;}r.updatedAt=now;cloudAdminUsers.set(userId,r);return true;}
+function syncAdminEditedCurrentAccount(userId,updatedState){
+ if(!authUser?.id||authUser.id!==userId)return;
+ const next=JSON.parse(JSON.stringify(updatedState||{}));
+ // Keep the active identity and profile metadata stable while applying the edited cloud state.
+ next.activeUser=userId;next.admin=false;
+ next.profile={...(state.profile||{}),...(next.profile||{}),name:next.displayName||next.profile?.name||state.displayName,email:authUser.email||state.email};
+ next.email=authUser.email||next.email||state.email||"";
+ next.displayName=next.profile.name||next.displayName||state.displayName;
+ next.users=Array.isArray(next.users)?next.users:[];
+ if(!next.users.length)next.users=[{name:next.displayName,email:next.email,modules:{}}];
+ next.users[0]={...next.users[0],name:next.displayName,email:next.email,xp:Number(next.xp||0),weight:next.profile.startWeight??next.users[0].weight,targetWeight:next.profile.targetWeight??next.users[0].targetWeight};
+ state=next;
+ document.documentElement.style.setProperty("--cyan",state.theme||"#42e8e0");
+ const avatar=$("avatarBtn");if(avatar)avatar.textContent=(state.displayName||"П").slice(0,1).toUpperCase();
+ renderStats();renderDiary();renderActivityHistory();renderEvents();renderAnalytics();
+ save();
+}
+async function persistCloudAdminState(userId){const r=cloudAdminUsers.get(userId);if(!r)return false;const now=new Date().toISOString();const {error}=await supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:r.state,updated_at:now},{onConflict:'user_id'});if(error){notify('Не удалось сохранить изменения: '+error.message);return false;}r.updatedAt=now;cloudAdminUsers.set(userId,r);syncAdminEditedCurrentAccount(userId,r.state);return true;}
 async function cloudDiaryReaction(userId,index,emoji,label){const r=cloudAdminUsers.get(userId);if(!r)return;const arr=r.state.diary||[];if(!arr[index])return;if(label)arr[index].adminReaction={emoji,label,by:'Администратор',updated:new Date().toLocaleString('ru-RU')};else delete arr[index].adminReaction;if(await persistCloudAdminState(userId)){notify(label?'Реакция сохранена.':'Реакция снята.');viewCloudUser(userId,r.profile.display_name||'Пользователь','diary');}}
 async function editCloudDiaryEntry(userId,index){const r=cloudAdminUsers.get(userId),entry=r?.state?.diary?.[index];if(!entry)return;const value=prompt('Текст записи:',entry.text||'');if(value===null)return;const time=prompt('Время (ЧЧ:ММ):',entry.time||'');if(time===null)return;const category=prompt('Категория:',entry.category||'Запись');if(category===null)return;if(!value.trim()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){notify('Проверь текст и время в формате ЧЧ:ММ.');return;}entry.text=value.trim();entry.time=time;entry.category=category.trim()||'Запись';if(await persistCloudAdminState(userId))viewCloudUser(userId,r.profile.display_name||'Пользователь','diary');}
 async function deleteCloudDiaryEntry(userId,index){const r=cloudAdminUsers.get(userId);if(!r||!confirm('Удалить эту запись дневника пользователя?'))return;r.state.diary.splice(index,1);if(await persistCloudAdminState(userId)){notify('Запись удалена.');viewCloudUser(userId,r.profile.display_name||'Пользователь','diary');}}
@@ -801,12 +825,25 @@ async function refreshSharedEvents(showError=false){
 async function joinEvent(i){
  const event=state.events[i];if(!event)return;
  if(!authUser){notify('Сначала войди в аккаунт.');return;}
+ if(!supabaseClient){notify('Нет подключения к Supabase. Обнови страницу и попробуй снова.');return;}
  if(event.ended||(event.date&&event.date<todayKey())){notify('Срок этого события уже завершён.');return;}
  const answer=event.question?String($('eventAnswer_'+i)?.value||'').trim():'';
  if(event.question&&!answer){notify('Сначала введи ответ на вопрос события.');$('eventAnswer_'+i)?.focus();return;}
- const {error}=await supabaseClient.from('event_participants').insert({event_id:event.id,user_id:authUser.id,answer});
- if(error){notify(error.code==='23505'?'Ты уже участвуешь в этом событии.':'Не удалось записаться: '+error.message);return;}
- await refreshSharedEvents();notify('Ты записан(а) на событие.');
+ const card=document.querySelectorAll('#eventsList .eventcard')[i];const button=card?.querySelector('.event-actions button');
+ if(button){button.disabled=true;button.textContent='Записываю…';}
+ try{
+  const {error}=await supabaseClient.from('event_participants').insert({event_id:event.id,user_id:authUser.id,answer});
+  if(error){
+   if(error.code==='23505'){notify('Ты уже участвуешь в этом событии.');await refreshSharedEvents(false);return;}
+   throw error;
+  }
+  await refreshSharedEvents(true);notify('Ты записан(а) на событие.');
+ }catch(err){
+  console.error('Event participation failed:',err);
+  const detail=err?.message||String(err)||'Неизвестная ошибка';
+  notify('Не удалось записаться: '+detail);
+  if(button){button.disabled=false;button.textContent='Участвую';}
+ }
 }
 async function createEvent(){
  const title=($('evTitle')?.value||'').trim(),desc=($('evDesc')?.value||'').trim(),date=$('evDate')?.value||'',question=($('evQuestion')?.value||'').trim(),xp=Math.max(0,Math.min(100000,Math.floor(Number($('evXP')?.value)||0)));
@@ -858,19 +895,23 @@ async function activateAccount(user){
  }
  // profiles.display_name is the canonical visible account name.
  const canonicalName=profileRow?.display_name||user.user_metadata?.name||user.email?.split("@")[0]||"Пользователь";
- nextState.profile={...(nextState.profile||{}),name:canonicalName,email:user.email||nextState.profile?.email||""};
+ const meta=user.user_metadata||{};
+ nextState.profile={...(nextState.profile||{}),name:canonicalName,email:user.email||nextState.profile?.email||"",startWeight:nextState.profile?.startWeight??meta.startWeight??null,targetWeight:nextState.profile?.targetWeight??meta.targetWeight??null};
  nextState.email=user.email||nextState.email||"";nextState.displayName=canonicalName;nextState.activeUser=user.id;nextState.admin=false;
  if(!Array.isArray(nextState.users))nextState.users=[];
  if(!nextState.users.length)nextState.users=[{name:canonicalName,email:nextState.email,xp:nextState.xp||0,level:1,stage:"Старт",theme:nextState.theme,modules:{}}];
- nextState.users[0]={...nextState.users[0],name:canonicalName,email:nextState.email};
+ nextState.users[0]={...nextState.users[0],name:canonicalName,email:nextState.email,weight:nextState.profile.startWeight??nextState.users[0].weight,targetWeight:nextState.profile.targetWeight??nextState.users[0].targetWeight};
  state=nextState;authUser=user;normalizeLoadedState();
  document.documentElement.style.setProperty("--cyan",state.theme||"#42e8e0");cloudReady=true;
  const adminButton=document.querySelector('button[onclick="openAdmin()"]');
- if(adminButton)adminButton.style.display=profileRow?.role==="admin"?"":"none";
- save();await refreshSharedEvents(false);
+ if(adminButton)adminButton.style.display=profileRow?.role==="admin"||!profileRow?"":"none";
+ save();
  if(activationId!==accountActivationSeq||authUser?.id!==user.id)return false;
  const screen=$("registrationScreen"),app=document.querySelector(".app");screen.classList.add("hidden");app.classList.remove("hidden");
- $("avatarBtn").textContent=(state.displayName||"П").slice(0,1).toUpperCase();renderStats();renderDiary();renderEvents();renderAnalytics();return true;
+ $("avatarBtn").textContent=(state.displayName||"П").slice(0,1).toUpperCase();renderStats();renderDiary();renderEvents();renderAnalytics();
+ // Shared events are secondary data: load them after the account screen is usable.
+ refreshSharedEvents(false).catch(err=>console.error("Shared events load:",err));
+ return true;
 }
 async function sendPasswordRecovery(){
  const email=$("regEmail").value.trim().toLowerCase();
@@ -907,7 +948,7 @@ async function saveRecoveredPassword(){
  }catch(err){$("registrationError").style.color="";$("registrationError").textContent="Не удалось изменить пароль: "+(err.message||err);}
  finally{$("saveNewPassword").disabled=false;}
 }
-async function handleAuthSubmit(e){e.preventDefault();authFlowStarted=true;accountActivationSeq++;const email=$("regEmail").value.trim().toLowerCase(),password=$("regPassword").value;let error="";
+async function handleAuthSubmit(e){e.preventDefault();if($("authSubmit").disabled)return;authFlowStarted=true;accountActivationSeq++;const email=$("regEmail").value.trim().toLowerCase(),password=$("regPassword").value;let error="";
  if(!supabaseClient){error="Не загрузилась библиотека Supabase. Проверь интернет и обнови страницу.";}
  else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))error="Проверь адрес электронной почты.";
  else if(authMode==="signup"&&password.length<8)error="Пароль должен содержать не менее 8 символов.";
@@ -915,13 +956,13 @@ async function handleAuthSubmit(e){e.preventDefault();authFlowStarted=true;accou
  else if(authMode==="signup"&&(!$("regConsent").checked))error="Подтверди согласие на обработку данных.";
  else if(authMode==="signup"&&(!$("regStartWeight").value||!$("regTargetWeight").value||!Number.isFinite(Number($("regStartWeight").value))||!Number.isFinite(Number($("regTargetWeight").value))||Number($("regStartWeight").value)<1||Number($("regStartWeight").value)>500||Number($("regTargetWeight").value)<1||Number($("regTargetWeight").value)>500))error="Заполни корректные стартовое и целевое значения.";
  if(error){$("registrationError").textContent=error;return;}
- $("authSubmit").disabled=true;$("registrationError").textContent="";
+ $("authSubmit").disabled=true;$("authModeToggle").disabled=true;$("registrationError").textContent=authMode==="signup"?"Создаю аккаунт…":"Выполняю вход…";
  try{
   if(authMode==="signup"){
    const name=$("regName").value.trim(),start=Number($("regStartWeight").value),target=Number($("regTargetWeight").value);
    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{name,startWeight:start,targetWeight:target}}});if(error)throw error;
    if(data.session&&data.user){const ok=await activateAccount(data.user);if(ok){state.profile={name,email,startWeight:start,targetWeight:target,registeredAt:new Date().toISOString(),consent:true};state.displayName=name;state.email=email;state.users[0]={...state.users[0],name,email,weight:start,targetWeight:target};save();notify("Аккаунт создан. Данные сохраняются отдельно.");}}
-   else{$("registrationError").textContent="Почти готово: подтверди адрес по письму от Supabase, затем вернись сюда и войди.";}
+   else{$("registrationError").textContent="Аккаунт создан. Supabase отправил письмо для подтверждения адреса. Открой письмо, подтверди почту, затем переключись на «Войти». Не нажимай «Создать аккаунт» повторно.";}
   }else{
    // Never continue with a previously cached session if the previous logout was interrupted.
    const previousUser=authUser;
@@ -940,16 +981,30 @@ async function handleAuthSubmit(e){e.preventDefault();authFlowStarted=true;accou
    if(actualEmail!==email)throw new Error("Supabase вернул другой аккаунт. Выйди из него и повтори вход.");
    if(data.user){const ok=await activateAccount(data.user);if(!ok)throw new Error("Не удалось загрузить данные этого аккаунта.");}
   }
- }catch(err){$("registrationError").textContent=err.message||"Не удалось выполнить запрос. Проверь данные и настройки Supabase.";}
- finally{$("authSubmit").disabled=false;}
+ }catch(err){
+  const message=err?.message||"Не удалось выполнить запрос. Проверь данные и настройки Supabase.";
+  if(authMode==="signup"&&/already registered|user already exists|already been registered/i.test(message)){
+   const savedEmail=email;setAuthMode("login");$("regEmail").value=savedEmail;
+   $("registrationError").textContent="Этот адрес уже зарегистрирован. Войди с ним и своим паролем; повторно создавать аккаунт не нужно.";
+  }else{$("registrationError").textContent=message;}
+ }
+ finally{$("authSubmit").disabled=false;$("authModeToggle").disabled=false;}
 }
 async function loadSupabaseLibrary(){
  if(window.supabase?.createClient)return;
  const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2"];
  let lastError=null;
  for(const url of urls){
-  try{await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=url;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error("Не удалось загрузить библиотеку: "+url));document.head.appendChild(script);});if(window.supabase?.createClient)return;}
-  catch(e){lastError=e;}
+  try{
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement("script");script.src=url;script.async=true;
+    const timeout=setTimeout(()=>{script.remove();reject(new Error("Превышено время ожидания загрузки Supabase: "+url));},12000);
+    script.onload=()=>{clearTimeout(timeout);resolve();};
+    script.onerror=()=>{clearTimeout(timeout);script.remove();reject(new Error("Не удалось загрузить библиотеку: "+url));};
+    document.head.appendChild(script);
+   });
+   if(window.supabase?.createClient)return;
+  }catch(e){lastError=e;}
  }
  throw lastError||new Error("Библиотека Supabase не загрузилась.");
 }
