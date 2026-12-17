@@ -1015,14 +1015,19 @@ async function handleAuthSubmit(e){e.preventDefault();if($("authSubmit").disable
    if(data.session&&data.user){const ok=await activateAccount(data.user);if(ok){state.profile={name,email,startWeight:start,targetWeight:target,registeredAt:new Date().toISOString(),consent:true};state.displayName=name;state.email=email;state.users[0]={...state.users[0],name,email,weight:start,targetWeight:target};save();notify("Аккаунт создан. Данные сохраняются отдельно.");}}
    else{$("registrationError").textContent="Аккаунт создан. Supabase отправил письмо для подтверждения адреса. Открой письмо, подтверди почту, затем переключись на «Войти». Не нажимай «Создать аккаунт» повторно.";}
   }else{
-   // Never continue with a previously cached session if the previous logout was interrupted.
-   const previousUser=authUser;
+   // Do not sign out before signing in. A network failure during signOut used to block
+   // every account switch with "Не удалось завершить предыдущую сессию: Failed to fetch".
+   // Supabase Auth replaces the locally persisted session after a successful password sign-in.
+   // The previous account is already saved by the normal autosave; a best-effort save here
+   // must never prevent the requested login.
    if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
-   if(previousUser?.id&&cloudReady){const snapshot=JSON.parse(JSON.stringify(state));const {error:saveError}=await supabaseClient.from("user_app_state").upsert({user_id:previousUser.id,state_json:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(saveError)console.error("Save before account switch:",saveError.message);}
-   const {data:sessionData}=await supabaseClient.auth.getSession();
-   if(sessionData?.session){const {error:signOutError}=await supabaseClient.auth.signOut({scope:"local"});if(signOutError)throw new Error("Не удалось завершить предыдущую сессию: "+signOutError.message);}
-   authUser=null;cloudReady=false;
-   // signOut({scope:'local'}) already clears the previous session. Leave token storage to Supabase.
+   if(authUser?.id&&cloudReady){
+    const previousUserId=authUser.id;
+    const snapshot=JSON.parse(JSON.stringify(state));
+    Promise.resolve(supabaseClient.from("user_app_state").upsert({user_id:previousUserId,state_json:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"}))
+     .then(({error:saveError})=>{if(saveError)console.warn("Best-effort save before account switch:",saveError.message);})
+     .catch(saveError=>console.warn("Best-effort save before account switch:",saveError));
+   }
    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
    if(error)throw error;
    const actualEmail=(data.user?.email||"").trim().toLowerCase();
