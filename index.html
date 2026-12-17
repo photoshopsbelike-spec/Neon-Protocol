@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEON PROTOCOL — V3.9 · исправление доступа, профилей и событий</title>
+<title>NEON PROTOCOL — V4.0 · исправление событий и комментариев</title>
 <style>
 :root{--bg:#090d13;--panel:#111923;--panel2:#151f2b;--line:#263545;--text:#e7f0f7;--muted:#8293a4;--cyan:#42e8e0;--pink:#ff4fa3;--violet:#9d7bff;--green:#61e6a6;--danger:#ff647c;--glow:0 0 22px #42e8e022}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#15323c 0,transparent 34%),radial-gradient(ellipse at 0 30%,#20152b 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.45 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -356,6 +356,7 @@ header{
 </nav>
 
 <section class="page active" id="home">
+ <div id="adminCommentNotice" class="comment-card" style="display:none;margin-bottom:14px"></div>
  <div class="grid home-layout">
   <div class="panel trainer">
    <div class="eyebrow">NEON PROTOCOL // ПАНЕЛЬ УПРАВЛЕНИЯ</div>
@@ -389,7 +390,7 @@ header{
   <button class="navbtn active" data-admin="users">Пользователи</button><button class="navbtn" data-admin="modules">Модули и этапы</button><button class="navbtn" data-admin="ach">Достижения</button><button class="navbtn" data-admin="events">События</button><button class="navbtn" data-admin="log">Журнал действий</button>
  </div><div class="panel admin-content" id="adminContent"></div></div>
 </section>
-<footer>NEON PROTOCOL // V3.9 ACCOUNT + EVENTS REPAIR · ЛИЧНЫЕ ДАННЫЕ СИНХРОНИЗИРУЮТСЯ ЧЕРЕЗ SUPABASE</footer>
+<footer>NEON PROTOCOL // V4.0 EVENTS + ACCESS STABILITY · ЛИЧНЫЕ ДАННЫЕ СИНХРОНИЗИРУЮТСЯ ЧЕРЕЗ SUPABASE</footer>
 </div>
 
 <div class="modalback" id="stagesModal"><div class="modal"><div class="modalhead"><h2>Этапы системы</h2><button class="close" onclick="closeModal('stagesModal')">✕</button></div>
@@ -433,7 +434,14 @@ if(state.users[0]){state.users[0].name=state.users[0].name||"Алина";state.d
 function level(){return Math.floor(state.xp/500)+1}
 function addXP(n){state.xp+=n;renderStats();save()}
 
+function renderAdminCommentNotice(){
+ const box=$("adminCommentNotice");if(!box)return;
+ const comment=String(state.adminComment||'').trim();
+ if(!comment){box.style.display='none';box.textContent='';return;}
+ box.style.display='block';box.innerHTML='<b>Сообщение администратора</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(comment)+'</div>';
+}
 function renderStats(){
+ renderAdminCommentNotice();
  $("xpValue").textContent=state.xp;$("headXP").textContent=state.xp+" XP";$("menuXP").textContent=state.xp+" XP";
  
  renderTaskList();let done=state.taskDefs.filter(t=>!!state.tasks[t.key]).length;$("goalValue").textContent=done+"/"+state.taskDefs.length;$("taskProgress").textContent="Выполнено целей: "+done+" из "+state.taskDefs.length;
@@ -527,7 +535,7 @@ function exitAdmin(){state.admin=false;document.body.classList.remove("admin-mod
 function notify(msg){let host=$("noticeStack"),el=document.createElement("div");el.className="notice-item";el.innerHTML=`<button aria-label="Закрыть" onclick="this.parentElement.remove()">×</button>${esc(msg)}`;host.appendChild(el);setTimeout(()=>{if(el.isConnected)el.remove()},10000)}
 function logAction(type,detail){state.logs.unshift({time:new Date().toLocaleString("ru-RU"),type,detail});state.logs=state.logs.slice(0,100)}
 function showStage(i){let data=[['Старт','7 дней сбора исходных наблюдений. Настрой шагомер и отмечай шаги, заполняй дневник в удобном темпе.','7 дней'],['Погружение','Знакомство с дневником, удобным расписанием и комфортной активностью.','Около 3 недель'],['Установка ориентиров','Подведение итогов наблюдений и выбор личных ориентиров без жёстких ограничений.','Около 2 недель'],['Корректировка','Пересмотр расписания и настроек по результатам наблюдений.','Около 1 недели'],['Закрепление','Поддержание подходящих привычек и самостоятельная настройка системы.','Длительный этап']];$("stageDetailTitle").textContent=String(i+1).padStart(2,'0')+" · "+data[i][0];$("stageDetailText").textContent=data[i][1];$("stageDetailDuration").textContent="Предварительная длительность: "+data[i][2];openModal("stageDetailModal")}
-function currentParticipantKey(){return String(state.profile?.email||state.email||state.displayName||state.users?.[0]?.name||"guest").trim().toLowerCase()}
+function currentParticipantKey(){return String(authUser?.id||state.profile?.email||state.email||state.displayName||state.users?.[0]?.name||"guest").trim().toLowerCase()}
 function hasJoinedEvent(event){return (state.eventParticipants||[]).some(p=>p.eventId===event.id&&p.userKey===currentParticipantKey())}
 function settleExpiredEvents(){
  if(!state.profile?.email&&!state.profile?.name)return false;
@@ -677,22 +685,20 @@ function cloudAccountTheme(x){return x?.profile?.theme||x?.theme||x?.users?.[0]?
 function cloudAccountThemeLabel(value){const map={'#42e8e0':'Бирюзовый','#ff4fa3':'Розовый','#9d7bff':'Фиолетовый','#61e6a6':'Зелёный','#579dff':'Синий','#e8edf2':'Светлый'};return map[String(value||'').toLowerCase()]||'Пользовательский цвет';}
 function cloudAccountStartWeight(x){return x?.profile?.startWeight??x?.startWeight??x?.users?.[0]?.weight??null;}
 function cloudAccountTargetWeight(x){return x?.profile?.targetWeight??x?.targetWeight??x?.users?.[0]?.targetWeight??null;}
-async function retryCloudQuery(makeQuery,label='Supabase',attempts=1){
+async function retryCloudQuery(makeQuery,label='Supabase',attempts=0){
  let last;
  for(let attempt=0;attempt<=attempts;attempt++){
-  let timer=null;
   try{
-   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+': превышено время ожидания (8 секунд).')),8000);});
-   const result=await Promise.race([Promise.resolve().then(makeQuery),timeout]);
+   const result=await Promise.resolve().then(makeQuery);
    if(!result?.error)return result;
    last=result.error;const msg=String(result.error.message||'');
    if(!/failed to fetch|network|timeout|load failed|превышено время ожидания/i.test(msg)||attempt===attempts)return result;
   }catch(error){last=error;if(attempt===attempts)break;}
-  finally{if(timer)clearTimeout(timer);}
-  await new Promise(resolve=>setTimeout(resolve,350));
+  if(attempt<attempts)await new Promise(resolve=>setTimeout(resolve,500));
  }
  return {data:null,error:last||new Error(label+': неизвестная ошибка')};
 }
+
 function ensureAdminUserRealtime(){
  if(!supabaseClient||adminUserRealtimeChannel)return;
  try{adminUserRealtimeChannel=supabaseClient.channel('np-admin-live-user-state')
@@ -835,8 +841,11 @@ async function setCloudEventReward(eventIndex,personIndex,action){
  const ledger=(refreshed.data||[])[0]||{};person.reward=Number(ledger.amount||0);person.rewarded=ledger.status==='awarded';person.rewardRevoked=ledger.status==='revoked';
  logCloudAdminAction('Награда события',`${person.name} · ${event.title} · ${action}`);await renderCloudAdminEvents($('adminContent'));notify(action==='revoke'?'Награда аннулирована в Supabase.':action==='restore'?'Награда возвращена в Supabase.':'Награда начислена в Supabase.');
 }
+let sharedEventsRefreshPromise=null;
 async function refreshSharedEvents(showError=false){
  if(!supabaseClient||!authUser)return false;
+ if(sharedEventsRefreshPromise){await sharedEventsRefreshPromise;return refreshSharedEvents(showError);}
+ sharedEventsRefreshPromise=(async()=>{
  const eventResult=await retryCloudQuery(()=>supabaseClient.from('events').select('id,created_by,title,description,question,reward_xp,ends_at,status,created_at').order('created_at',{ascending:false}),'Загрузка общих событий',1);
  if(eventResult.error){if(showError)notify('Не удалось загрузить общие события: '+eventResult.error.message);console.error('Shared events load:',eventResult.error);return false;}
  const data=eventResult.data||[],ids=data.map(e=>e.id);let participants=[],countsMap=new Map();
@@ -849,30 +858,40 @@ async function refreshSharedEvents(showError=false){
  state.events=data.map(e=>({...dbEventToApp(e,participants.filter(p=>p.eventId===e.id)),participantCount:countsMap.get(e.id)??participants.filter(p=>p.eventId===e.id).length}));
  state.eventParticipants=participants;
  renderEvents();return true;
+ })();
+ try{return await sharedEventsRefreshPromise;}finally{sharedEventsRefreshPromise=null;}
 }
+const eventJoinRequests=new Map();
 async function joinEvent(i){
  const event=state.events[i];if(!event)return;
+ const eventId=String(event.id||'');if(!eventId)return;
+ if(eventJoinRequests.has(eventId))return;
  if(!authUser){notify('Сначала войди в аккаунт.');return;}
  if(!supabaseClient){notify('Нет подключения к Supabase. Обнови страницу и попробуй снова.');return;}
  if(event.ended||(event.date&&event.date<todayKey())){notify('Срок этого события уже завершён.');return;}
  const answer=event.question?String($('eventAnswer_'+i)?.value||'').trim():'';
  if(event.question&&!answer){notify('Сначала введи ответ на вопрос события.');$('eventAnswer_'+i)?.focus();return;}
+ const userId=authUser.id;
  const card=document.querySelectorAll('#eventsList .eventcard')[i];const button=card?.querySelector('.event-actions button');
  if(button){button.disabled=true;button.textContent='Записываю…';}
- try{
-  const {error}=await supabaseClient.from('event_participants').insert({event_id:event.id,user_id:authUser.id,answer});
-  if(error){
-   if(error.code==='23505'){notify('Ты уже участвуешь в этом событии.');await refreshSharedEvents(false);return;}
-   throw error;
-  }
-  await refreshSharedEvents(true);notify('Ты записан(а) на событие.');
- }catch(err){
-  console.error('Event participation failed:',err);
-  const detail=err?.message||String(err)||'Неизвестная ошибка';
-  notify('Не удалось записаться: '+detail);
-  if(button){button.disabled=false;button.textContent='Участвую';}
- }
+ const request=(async()=>{
+  try{
+   // A participant row is unique per (event_id,user_id); duplicate taps cannot create extra rows.
+   const {error}=await supabaseClient.from('event_participants').upsert({event_id:eventId,user_id:userId,answer},{onConflict:'event_id,user_id',ignoreDuplicates:true});
+   if(error)throw error;
+   await refreshSharedEvents(true);
+   notify('Ты записан(а) на событие.');
+  }catch(err){
+   console.error('Event participation failed:',err);
+   const detail=err?.message||String(err)||'Неизвестная ошибка';
+   notify('Не удалось записаться: '+detail);
+   if(button){button.disabled=false;button.textContent='Участвую';}
+  }finally{eventJoinRequests.delete(eventId);}
+ })();
+ eventJoinRequests.set(eventId,request);
+ await request;
 }
+
 async function createEvent(){
  const title=($('evTitle')?.value||'').trim(),desc=($('evDesc')?.value||'').trim(),date=$('evDate')?.value||'',question=($('evQuestion')?.value||'').trim(),xp=Math.max(0,Math.min(100000,Math.floor(Number($('evXP')?.value)||0)));
  if(!title){notify('Укажи название события.');$('evTitle')?.focus();return false;}
