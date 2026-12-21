@@ -612,11 +612,11 @@ function toggleUserModule(i,key,enabled){let u=state.users[i];u.modules=u.module
 function setDiaryReaction(i,emoji,label){if(!state.diary[i])return;state.diary[i].adminReaction={emoji,label,by:'Администратор',updated:new Date().toLocaleString('ru-RU')};logAction('Реакция на запись',state.users[0]?.name+' · '+label);save();viewUser(0,'diary');notify('Реакция добавлена к записи. Пользователь увидит её в дневнике.')}
 function clearDiaryReaction(i){if(!state.diary[i])return;delete state.diary[i].adminReaction;logAction('Реакция на запись','Реакция снята');save();viewUser(0,'diary');notify('Реакция снята.')}
 function saveStageDurations(){state.stageDurations=[0,1,2,3,4].map(i=>$("dur"+i).value.trim());logAction("Этапы","Обновлена длительность этапов");save();notify("Длительность этапов сохранена.")}
-let editingEventIndex=null;
+let editingEventIndex=null;let editingCloudEventId=null;
 function editEvent(i){
  let e=state.events[i];if(!e)return;
  if(e.ended||(e.date&&e.date<todayKey())){notify("Завершённое событие нельзя редактировать.");return}
- editingEventIndex=i;
+ if(e.db){editingCloudEventId=e.id;editingEventIndex=null;}else{editingEventIndex=i;editingCloudEventId=null;}
  $("evTitle").value=e.title||"";$("evDesc").value=e.desc||"";$("evDate").value=e.date||"";
  $("evQuestion").value=e.question||"";$("evXP").value=Number(e.xp||0);
  let b=$("publishEventBtn");if(b)b.textContent="Сохранить изменения";
@@ -644,7 +644,7 @@ function createEvent(){
 }
 window.createEvent=createEvent;
 const adminEventHost=$("adminContent");
-if(adminEventHost){adminEventHost.addEventListener("click",function(e){const button=e.target.closest("#publishEventBtn");if(!button)return;e.preventDefault();e.stopPropagation();createEvent();});}
+if(adminEventHost){adminEventHost.addEventListener("click",function(e){const button=e.target.closest("#publishEventBtn");if(!button)return;e.preventDefault();e.stopPropagation();if(state.admin&&supabaseClient)saveCloudEvent();else createEvent();});}
 async function finishEventEarly(i){const e=state.events[i];if(!e||e.ended)return;if(!confirm("Завершить общее событие для всех участников и начислить награды?"))return;const {error}=await supabaseClient.from("events").update({status:"ended",updated_at:new Date().toISOString()}).eq("id",e.id);if(error){notify("Не удалось завершить событие: "+error.message);return;}await renderCloudAdminEvents($("adminContent"));await refreshSharedEvents();notify("Событие завершено. Награды обработаны через общую базу.")}
 function changeEventReward(person,restore){if(!person)return;const amount=Math.max(0,Math.floor(Number(person.reward)||0));if(restore){if(!person.rewardRevoked)return;state.xp+=amount;if(state.users[0])state.users[0].xp=state.xp;recordXP(amount);person.rewardRevoked=false;person.rewarded=true;logAction("Награда события","Восстановлено +"+amount+" XP · "+person.name)}else{if(!person.rewarded||person.rewardRevoked)return;state.xp=Math.max(0,state.xp-amount);if(state.users[0])state.users[0].xp=state.xp;recordXP(-amount);person.rewardRevoked=true;logAction("Награда события","Аннулировано "+amount+" XP · "+person.name)}save();renderStats();renderAdmin("events");notify(restore?"Награда восстановлена.":"Награда аннулирована.")}
 function revokeEventReward(i,j){const p=(state.eventParticipants||[]).filter(x=>x.eventId===state.events[i]?.id)[j];if(!p||!confirm("Аннулировать награду этого участника?"))return;changeEventReward(p,false)}
@@ -652,6 +652,7 @@ function restoreEventReward(i,j){const p=(state.eventParticipants||[]).filter(x=
 function deleteEvent(i){const e=state.events[i];if(!e)return;const people=(state.eventParticipants||[]).filter(p=>p.eventId===e.id);const awarded=people.filter(p=>p.rewarded&&!p.rewardRevoked).reduce((sum,p)=>sum+Math.max(0,Number(p.reward)||0),0);if(!confirm("Удалить событие «"+e.title+"» целиком? Все начисленные за него награды в этом браузере будут отозваны. Это действие нельзя отменить."))return;if(awarded>0){state.xp=Math.max(0,state.xp-awarded);if(state.users[0])state.users[0].xp=state.xp;recordXP(-awarded)}state.events.splice(i,1);state.eventParticipants=(state.eventParticipants||[]).filter(p=>p.eventId!==e.id);logAction("Событие","Удалено с отзывом наград: "+e.title+" · отозвано "+awarded+" XP");save();renderStats();renderAdmin("events");renderEvents();notify("Событие удалено. Отозвано "+awarded+" XP.")}
 document.documentElement.style.setProperty("--cyan",state.theme||"#42e8e0");renderTaskList();renderStats();renderDiary();renderAnalytics();renderEvents();renderActivityHistory();
 setInterval(()=>{if(settleExpiredEvents()){renderStats();renderEvents();}},30000);
+setInterval(()=>{if(!authUser?.id||!state.stageControl||state.stageControl.mode!=='auto')return;const old=Number(state.stage||1);applyNPStageClock(state,state.profile?.registeredAt);if(Number(state.stage)!==old){save();renderStats();notify('Этап программы обновлён автоматически.');}},60000);
 
 // Safely quote values embedded into inline event handlers.
 function cloudJsArg(value){
@@ -736,24 +737,46 @@ function ensureAdminUserRealtime(){
 }
 function logCloudAdminAction(type,detail){logAction(type,detail);save();}
 const cloudStageNames = ['Начальные данные','Погружение','Установка ориентиров','Корректировка','Закрепление'];
+const NP_STAGE_DAYS=[7,21,14,7];
+function npStageForDate(startValue,now=new Date()){
+ const start=new Date(startValue);if(!Number.isFinite(start.getTime()))return 1;
+ const elapsed=Math.max(0,Math.floor((now-start)/86400000));let offset=0;
+ for(let i=0;i<NP_STAGE_DAYS.length;i++){if(elapsed<offset+NP_STAGE_DAYS[i])return i+1;offset+=NP_STAGE_DAYS[i];}
+ return 5;
+}
+function npStageControlFor(record){
+ const x=record?.state||{};
+ // Старые аккаунты без настройки не переводим автоматически: только новые получают auto.
+ return x.stageControl||{mode:'manual',manualStage:Number(x.stage||1),registrationAt:record?.registrationAt||x.profile?.registeredAt||null};
+}
+function applyNPStageClock(x,registrationAt){
+ const control=npStageControlFor({state:x,registrationAt});
+ if(control.mode==='auto'){
+  const start=control.registrationAt||registrationAt||x.profile?.registeredAt;
+  if(start){x.stage=npStageForDate(start);x.stageControl={...control,registrationAt:start};}
+ }
+ return x;
+}
 const cloudReactions = [{emoji:'👍',label:'Поддерживаю'},{emoji:'❤️',label:'Отлично'},{emoji:'👀',label:'Обратил внимание'},{emoji:'💬',label:'Хочу обсудить'},{emoji:'👎',label:'Не поддерживаю'}];
+let cloudUserLoadToken=0;
 async function viewCloudUser(userId,name='',tab='home'){
- const host=$('adminContent');activeCloudUserViewId=userId;
- if(!supabaseClient||!authUser){host.innerHTML='<div class="empty">Нет активного подключения к Supabase.</div>';return;}
+ const host=$('adminContent'),loadToken=++cloudUserLoadToken;activeCloudUserViewId=userId;
+ if(!supabaseClient||!authUser){host.innerHTML='<div class="empty">Нет активного подключения к Supabase.</div>';return false;}
  ensureAdminUserRealtime();
- host.innerHTML=`<div class="sectionhead"><h2>${esc(name||'Профиль пользователя')}</h2><button class="btn secondary" onclick="renderAdmin('users')">← К пользователям</button></div><div class="muted small">Обновляю данные аккаунта из Supabase…</div>`;
+ host.innerHTML=`<div class="sectionhead"><h2>${esc(name||'Профиль пользователя')}</h2><button class="btn secondary" onclick="renderAdmin('users')">← К пользователям</button></div><div class="muted small">Загружаю профиль. Максимальное ожидание — 12 секунд…</div>`;
  const [stateResult,profileResult]=await Promise.all([
-  supabaseClient.from('user_app_state').select('state_json,updated_at').eq('user_id',userId).maybeSingle(),
-  supabaseClient.from('profiles').select('id,display_name,role,created_at').eq('id',userId).maybeSingle()
+  cloudAdminQuery(signal=>supabaseClient.from('user_app_state').select('state_json,updated_at').eq('user_id',userId).maybeSingle().abortSignal(signal),12000).catch(error=>({data:null,error})),
+  cloudAdminQuery(signal=>supabaseClient.from('profiles').select('id,display_name,role,created_at').eq('id',userId).maybeSingle().abortSignal(signal),12000).catch(error=>({data:null,error}))
  ]);
- if(stateResult.error||profileResult.error){host.innerHTML=`<div class="sectionhead"><h2>${esc(name||'Профиль пользователя')}</h2><button class="btn secondary" onclick="renderAdmin('users')">← К пользователям</button></div><div class="empty">Не удалось загрузить профиль: ${esc(stateResult.error?.message||profileResult.error?.message||'Ошибка подключения')}. Проверь права администратора и подключение Supabase.</div>`;return false;}
+ if(loadToken!==cloudUserLoadToken||activeCloudUserViewId!==userId||$('adminContent')!==host)return false;
+ if(stateResult.error||profileResult.error){const reason=stateResult.error?.message||profileResult.error?.message||'Ошибка подключения';host.innerHTML=`<div class="sectionhead"><h2>${esc(name||'Профиль пользователя')}</h2><button class="btn secondary" onclick="renderAdmin('users')">← К пользователям</button></div><div class="empty">Не удалось загрузить профиль: ${esc(reason)}.</div><button class="btn secondary" onclick="viewCloudUser(${cloudJsArg(userId)},${cloudJsArg(name)},${cloudJsArg(tab)})">Повторить загрузку</button>`;return false;}
  const previous=cloudAdminUsers.get(userId),freshState=stateResult.data?.state_json||{};
  freshState.xp=Number(freshState.xp||0);freshState.stage=Number(freshState.stage||1);freshState.taskDefs=Array.isArray(freshState.taskDefs)?freshState.taskDefs:JSON.parse(JSON.stringify(DEFAULT_STATE.taskDefs));freshState.tasks=freshState.tasks&&typeof freshState.tasks==='object'?freshState.tasks:{};freshState.diary=Array.isArray(freshState.diary)?freshState.diary:[];freshState.stepHistory=Array.isArray(freshState.stepHistory)?freshState.stepHistory:[];freshState.observations=Array.isArray(freshState.observations)?freshState.observations:[];
  freshState.profile={...(freshState.profile||{}),name:profileResult.data?.display_name||name||'',email:freshState.profile?.email||freshState.email||'',startWeight:freshState.profile?.startWeight??null,targetWeight:freshState.profile?.targetWeight??null,theme:freshState.profile?.theme||freshState.theme||'#42e8e0'};
  freshState.theme=freshState.theme||freshState.profile.theme||'#42e8e0';freshState.email=freshState.email||'';
  freshState.users=Array.isArray(freshState.users)?freshState.users:[];if(!freshState.users.length)freshState.users=[{name:freshState.profile.name,email:freshState.profile.email,theme:freshState.theme,weight:freshState.profile.startWeight,targetWeight:freshState.profile.targetWeight}];
  freshState.users[0]={...freshState.users[0],name:freshState.profile.name,email:freshState.profile.email,theme:freshState.profile.theme,weight:freshState.profile.startWeight??freshState.users[0].weight,targetWeight:freshState.profile.targetWeight??freshState.users[0].targetWeight};
- cloudAdminUsers.set(userId,{state:freshState,updatedAt:stateResult.data?.updated_at||null,profile:profileResult.data||previous?.profile||{id:userId,display_name:name},summaryOnly:false});
+ cloudAdminUsers.set(userId,{state:freshState,updatedAt:stateResult.data?.updated_at||null,profile:profileResult.data||previous?.profile||{id:userId,display_name:name},registrationAt:profileResult.data?.created_at||previous?.registrationAt||null,summaryOnly:false});
  const record=cloudAdminUsers.get(userId);name=name||record?.profile?.display_name||record?.state?.displayName||'Пользователь';
  renderCloudUserView(userId,name,tab);return true;
 }
@@ -779,6 +802,8 @@ function editCloudUser(userId){
  <div class="admin-field">Имя<input class="field" id="cloudEditName" value="${esc(name)}" maxlength="80"></div>
  <div class="admin-field">Почта<input class="field" id="cloudEditEmail" type="email" value="${esc(email)}" readonly aria-readonly="true"><div class="small muted">Почта входа управляется Supabase Auth и здесь отображается только для просмотра.</div></div>
  <div class="admin-field">Этап<select class="field" id="cloudEditStage">${cloudStageNames.map((v,i)=>`<option value="${i+1}">${v}</option>`).join('')}</select></div>
+ <div class="admin-field">Управление этапами<select class="field" id="cloudEditStageMode"><option value="manual">Ручное управление (тестирование)</option><option value="auto">Автоматически от даты регистрации</option></select></div>
+ <div class="admin-field">Дата начала автоматического отсчёта<input class="field" id="cloudEditRegistrationAt" type="date" value="${esc(String(npStageControlFor(r).registrationAt||r.registrationAt||'').slice(0,10))}"><span class="small muted">Длительность: 1-й этап — 7 дней, 2-й — 21 день, 3-й — 14 дней, 4-й — 7 дней, 5-й — без ограничения.</span></div>
  <div class="admin-field">Опыт XP<input class="field" id="cloudEditXP" type="number" min="0" max="100000000" value="${Number(x.xp||0)}"></div>
  <div class="admin-field">Стартовый вес (кг)<input class="field" id="cloudEditStartWeight" type="number" min="1" max="500" step="0.1" value="${cloudAccountStartWeight(x)??''}" placeholder="Не указан"></div>
  <div class="admin-field">Цель по весу (кг)<input class="field" id="cloudEditTargetWeight" type="number" min="1" max="500" step="0.1" value="${cloudAccountTargetWeight(x)??''}" placeholder="Не указана"></div>
@@ -787,6 +812,7 @@ function editCloudUser(userId){
  <button class="btn" onclick="saveCloudUser(${cloudJsArg(userId)})">Сохранить изменения</button>
  <p class="admin-note">Изменения сохраняются в Supabase и относятся только к выбранному аккаунту. Почта входа здесь не меняется.</p>`;
  $('cloudEditStage').value=String(Math.max(1,Math.min(5,Number(x.stage||1))));
+ const stageControl=npStageControlFor(r);$('cloudEditStageMode').value=stageControl.mode==='auto'?'auto':'manual';
  $('cloudEditTheme').value=cloudAccountTheme(x);
 }
 async function saveCloudUser(userId){
@@ -795,7 +821,11 @@ async function saveCloudUser(userId){
  const startRaw=$('cloudEditStartWeight').value.trim(),targetRaw=$('cloudEditTargetWeight').value.trim();
  const start=startRaw===''?null:Number(startRaw),target=targetRaw===''?null:Number(targetRaw);
  if((start!==null&&(!Number.isFinite(start)||start<1||start>500))||(target!==null&&(!Number.isFinite(target)||target<1||target>500))){notify('Проверь стартовый и целевой вес: допустимы значения от 1 до 500 кг или пустое поле.');return;}
- x.displayName=name;x.stage=Number($('cloudEditStage').value);x.xp=xp;x.theme=$('cloudEditTheme').value;x.adminComment=$('cloudEditComment').value.trim();
+ x.displayName=name;x.xp=xp;x.theme=$('cloudEditTheme').value;x.adminComment=$('cloudEditComment').value.trim();
+ const stageMode=$('cloudEditStageMode').value,registrationDate=$('cloudEditRegistrationAt').value;
+ if(stageMode==='auto'&&!registrationDate){notify('Для автоматических этапов укажи дату начала отсчёта.');return;}
+ x.stageControl={mode:stageMode,manualStage:Number($('cloudEditStage').value),registrationAt:registrationDate?new Date(registrationDate+'T12:00:00').toISOString():null};
+ x.stage=stageMode==='auto'?npStageForDate(x.stageControl.registrationAt):Number($('cloudEditStage').value);
  x.profile={...(x.profile||{}),name,theme:x.theme,startWeight:start,targetWeight:target};
  if(Array.isArray(x.users)){x.users=x.users.map((u,i)=>i===0?({...u,name,email:u.email||x.email||'',theme:x.theme,weight:start,targetWeight:target,xp}):u);}
  const now=new Date().toISOString();
@@ -834,6 +864,30 @@ function currentParticipantKey(){return String(authUser?.id||state.profile?.emai
 // XP awards for shared events are intentionally not processed locally; they need a server-side transaction to prevent duplicate credits across sessions.
 function settleExpiredEvents(){return false;}
 function dbEventToApp(e,participants=[]){return {id:e.id,title:e.title,desc:e.description||'',date:e.ends_at?String(e.ends_at).slice(0,10):'',question:e.question||'',xp:Number(e.reward_xp||0),ended:e.status==='ended',publishedAt:e.created_at,createdBy:e.created_by,db:true,eventParticipants:participants};}
+async function saveCloudEvent(){
+ const titleEl=$("evTitle"),descEl=$("evDesc"),dateEl=$("evDate"),questionEl=$("evQuestion"),xpEl=$("evXP");
+ const title=(titleEl?.value||"").trim(),description=(descEl?.value||"").trim(),date=dateEl?.value||"",question=(questionEl?.value||"").trim();
+ const reward=Math.max(0,Math.min(100000,Math.floor(Number(xpEl?.value)||0)));
+ if(!title){notify("Укажи название события.");titleEl?.focus();return;}
+ if(!description){notify("Добавь описание события.");descEl?.focus();return;}
+ if(!date){notify("Укажи дату окончания события.");dateEl?.focus();return;}
+ if(date<todayKey()){notify("Дата окончания не может быть в прошлом.");dateEl?.focus();return;}
+ if(!supabaseClient||!authUser){notify("Нет подключения к Supabase.");return;}
+ const button=$("publishEventBtn");if(button){button.disabled=true;button.textContent="Сохраняю…";}
+ const payload={title,description,question,reward_xp:reward,ends_at:date+"T23:59:59.999Z",status:"active"};
+ try{
+  let result;
+  if(editingCloudEventId){
+   result=await cloudAdminQuery(signal=>supabaseClient.from("events").update({...payload,updated_at:new Date().toISOString()}).eq("id",editingCloudEventId).select("id").abortSignal(signal),12000);
+  }else{
+   result=await cloudAdminQuery(signal=>supabaseClient.from("events").insert({...payload,created_by:authUser.id}).select("id").abortSignal(signal),12000);
+  }
+  if(result.error)throw result.error;
+  const wasEdit=!!editingCloudEventId;editingCloudEventId=null;editingEventIndex=null;
+  await renderCloudAdminEvents($("adminContent"));await refreshSharedEvents(false);
+  notify(wasEdit?"Изменения события сохранены в Supabase.":"Событие опубликовано для всех аккаунтов.");
+ }catch(error){notify("Не удалось сохранить событие: "+(error?.message||error));if(button){button.disabled=false;button.textContent=editingCloudEventId?"Сохранить изменения":"Опубликовать событие";}}
+}
 async function renderCloudAdminEvents(host){
  if(!host)return;
  host.innerHTML='<h2>Управление событиями</h2><div class="small muted">Загружаю события и участников из Supabase…</div>';
@@ -975,7 +1029,9 @@ async function activateAccount(user){
  if(loaded&&typeof loaded==="object")nextState={...nextState,...loaded};
  else{
   const meta=user.user_metadata||{};
-  nextState.profile={name:meta.name||user.email?.split("@")[0]||"Пользователь",email:user.email||"",startWeight:meta.startWeight??null,targetWeight:meta.targetWeight??null,registeredAt:new Date().toISOString(),consent:true};
+  const registrationAt=new Date().toISOString();
+  nextState.profile={name:meta.name||user.email?.split("@")[0]||"Пользователь",email:user.email||"",startWeight:meta.startWeight??null,targetWeight:meta.targetWeight??null,registeredAt:registrationAt,consent:true};
+  nextState.stageControl={mode:'auto',registrationAt};nextState.stage=1;
   nextState.displayName=nextState.profile.name;nextState.email=user.email||"";
   nextState.users=[{name:nextState.profile.name,email:nextState.email,xp:0,level:1,stage:"Старт",theme:nextState.theme,modules:{}}];
  }
@@ -985,6 +1041,7 @@ async function activateAccount(user){
  const validWeight=(stored,fromAuth)=>{const a=stored===''||stored===undefined||stored===null?NaN:Number(stored);const b=fromAuth===''||fromAuth===undefined||fromAuth===null?NaN:Number(fromAuth);return Number.isFinite(a)&&a>0?a:Number.isFinite(b)&&b>0?b:null;};
  nextState.profile={...(nextState.profile||{}),name:canonicalName,email:user.email||nextState.profile?.email||"",startWeight:validWeight(nextState.profile?.startWeight,meta.startWeight),targetWeight:validWeight(nextState.profile?.targetWeight,meta.targetWeight)};
  nextState.email=user.email||nextState.email||"";nextState.displayName=canonicalName;nextState.activeUser=user.id;nextState.admin=false;
+ if(nextState.stageControl?.mode==='auto')applyNPStageClock(nextState,profileRow?.created_at||nextState.profile?.registeredAt);
  if(!Array.isArray(nextState.users))nextState.users=[];
  if(!nextState.users.length)nextState.users=[{name:canonicalName,email:nextState.email,xp:nextState.xp||0,level:1,stage:"Старт",theme:nextState.theme,modules:{}}];
  nextState.users[0]={...nextState.users[0],name:canonicalName,email:nextState.email,weight:nextState.profile.startWeight??nextState.users[0].weight,targetWeight:nextState.profile.targetWeight??nextState.users[0].targetWeight};
