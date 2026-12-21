@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEON PROTOCOL — V4.1 · восстановленная стабильная версия</title>
+<title>NEON PROTOCOL — V4.1 · восстановленная стабильная версия — ускорение вкладок и загрузки</title>
 <style>
 :root{--bg:#090d13;--panel:#111923;--panel2:#151f2b;--line:#263545;--text:#e7f0f7;--muted:#8293a4;--cyan:#42e8e0;--pink:#ff4fa3;--violet:#9d7bff;--green:#61e6a6;--danger:#ff647c;--glow:0 0 22px #42e8e022}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#15323c 0,transparent 34%),radial-gradient(ellipse at 0 30%,#20152b 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.45 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -678,7 +678,7 @@ async function renderCloudAdminUsers(host){
   if(!isCurrent())return;
   list.forEach(profile=>{
    const x=profile._summary||{};
-   cloudAdminUsers.set(profile.id,{state:profile._state||{email:x.email||'',xp:x.xp??0,stage:x.stage??1,displayName:profile.display_name||''},updatedAt:x.updated_at||null,profile:{id:profile.id,display_name:profile.display_name||''},summaryOnly:full});
+   cloudAdminUsers.set(profile.id,{state:profile._state||{email:x.email||'',xp:x.xp??0,stage:x.stage??1,displayName:profile.display_name||''},updatedAt:x.updated_at||null,profile:{id:profile.id,display_name:profile.display_name||''},summaryOnly:true});
   });
   host.innerHTML=`<div class="sectionhead"><h2>Пользователи</h2><span class="eyebrow">${list.length} аккаунтов</span></div><p class="small muted">${full?'Все зарегистрированные аккаунты из общей базы.':'Список профилей загружен. Подробности аккаунта подгружаются при открытии.'}</p>${list.map(u=>{const x=u._summary||{},stage=x.stage==null?'Этап —':(cloudStageNames[Math.max(0,Math.min(4,Number(x.stage||1)-1))]||'Начальные данные'),stats=x.xp==null?'Данные загрузятся при открытии':`${Number(x.xp||0)} XP · ${esc(stage)}`;return `<div class="user-row cloud-user-row"><div class="cloud-user-main"><b>${esc(u.display_name||'Участник')}</b><div class="small muted">${esc(x.email||'Почта не указана')} · ${stats}</div></div><div class="cloud-user-actions"><button class="btn secondary" onclick="viewCloudUser(${cloudJsArg(u.id)})">Открыть</button><button class="pencil" title="Редактировать аккаунт" aria-label="Редактировать аккаунт" onclick="openCloudUserEditor(${cloudJsArg(u.id)})">✎</button></div></div>`}).join('')||'<div class="empty">Пока нет зарегистрированных аккаунтов.</div>'}${warning?`<p class="admin-note">${esc(warning)}</p>`:''}`;
  };
@@ -724,8 +724,14 @@ function cloudAccountThemeLabel(value){const map={'#42e8e0':'Бирюзовый'
 function cloudAccountStartWeight(x){return x?.profile?.startWeight??x?.startWeight??x?.users?.[0]?.weight??null;}
 function cloudAccountTargetWeight(x){return x?.profile?.targetWeight??x?.targetWeight??x?.users?.[0]?.targetWeight??null;}
 async function retryCloudQuery(makeQuery,label='Supabase',attempts=0){
- try{return await Promise.resolve().then(makeQuery);}
- catch(error){return {data:null,error:error||new Error(label+': ошибка подключения')};}
+ const controller=new AbortController();let timer;
+ try{
+  return await Promise.race([
+   Promise.resolve().then(()=>makeQuery(controller.signal)),
+   new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error(label+': превышено время ожидания Supabase (12 сек.)'));},12000);})
+  ]);
+ }catch(error){return {data:null,error:error||new Error(label+': ошибка подключения')};}
+ finally{if(timer)clearTimeout(timer);}
 }
 
 function ensureAdminUserRealtime(){
@@ -780,7 +786,7 @@ async function viewCloudUser(userId,name='',tab='home'){
  const record=cloudAdminUsers.get(userId);name=name||record?.profile?.display_name||record?.state?.displayName||'Пользователь';
  renderCloudUserView(userId,name,tab);return true;
 }
-async function openCloudUserEditor(userId){const host=$('adminContent');try{const loaded=await viewCloudUser(userId);if(loaded)editCloudUser(userId);}catch(error){if(host)host.innerHTML='<div class="empty">Не удалось открыть редактор: '+esc(error?.message||error)+'</div>';}}
+async function openCloudUserEditor(userId){const host=$('adminContent'),cached=cloudAdminUsers.get(userId);try{if(cached&&!cached.summaryOnly){editCloudUser(userId);return;}const loaded=await viewCloudUser(userId);if(loaded)editCloudUser(userId);}catch(error){if(host)host.innerHTML='<div class="empty">Не удалось открыть редактор: '+esc(error?.message||error)+'</div>';}}
 function renderCloudUserView(userId,name,tab='home'){
  const host=$('adminContent'),record=cloudAdminUsers.get(userId);if(!record)return;
  const x=record.state||{},diary=Array.isArray(x.diary)?x.diary:[],steps=Array.isArray(x.stepHistory)?x.stepHistory:[],obs=Array.isArray(x.observations)?x.observations:[],tasks=Array.isArray(x.taskDefs)?x.taskDefs:[],mods=x.modules&&typeof x.modules==='object'?x.modules:{};
@@ -792,13 +798,13 @@ function renderCloudUserView(userId,name,tab='home'){
  if(tab==='achievements'){const earned=Array.isArray(x.earned)?x.earned:[];body=`<h3>Достижения</h3>${earned.length?earned.map(a=>`<div class="user-row"><span>${esc(typeof a==='string'?a:(a.name||a.id||'Достижение'))}</span><span class="eyebrow">Получено</span></div>`).join(''):'<div class="empty">Пока нет полученных достижений.</div>'}`;}
  if(tab==='analytics')body=`<h3>Аналитика аккаунта</h3><div class="stats"><div class="stat"><strong>${steps.reduce((a,v)=>a+Number(v.steps||0),0).toLocaleString('ru-RU')}</strong><span>ШАГИ ЗА ВСЁ ВРЕМЯ</span></div><div class="stat"><strong>${Number(x.xp||0)}</strong><span>ТЕКУЩИЙ XP</span></div><div class="stat"><strong>${(x.xpHistory||[]).reduce((a,v)=>a+Number(v.delta||0),0)}</strong><span>ИЗМЕНЕНИЕ XP ПО ИСТОРИИ</span></div><div class="stat"><strong>${diary.length}</strong><span>ЗАПИСИ ДНЕВНИКА</span></div><div class="stat"><strong>${obs.length}</strong><span>НАБЛЮДЕНИЯ</span></div><div class="stat"><strong>${Object.values(x.tasks||{}).filter(Boolean).length}</strong><span>ВЫПОЛНЕНО СЕГОДНЯ</span></div></div><h3>Наблюдения администратора</h3>${obs.length?obs.map(v=>`<div class="comment-card">${esc(v.text||'')}<div class="small muted">${esc(v.updated||'')}</div></div>`).join(''):'<div class="empty">Наблюдений пока нет.</div>'}`;
  if(tab==='modules')body=`<h3>Доступ к модулям</h3><div class="admin-subpanel cloud-module-list">${Object.entries(mods).map(([k,v])=>`<div class="cloud-module-row"><b>${esc(k)}</b><label><input type="checkbox" ${v?'checked':''} onchange="setCloudUserModule('${userId}',${cloudJsArg(k)},this.checked)"> Доступен</label></div>`).join('')||'<div class="empty">Модули не настроены.</div>'}</div>`;
- host.innerHTML=`<div class="impersonate-banner">ПРОСМОТР АККАУНТА · ${esc(name)} <button class="btn secondary" style="float:right" onclick="renderAdmin('users')">← К пользователям</button></div><div class="sectionhead"><h2>${esc(name)}</h2><button class="btn" onclick="editCloudUser('${userId}')">✎ Редактировать</button></div><div class="admin-tabs">${tabs.map(([k,label])=>`<button class="${tab===k?'active':''}" onclick="viewCloudUser('${userId}','${String(name).replace(/'/g,"\\'")}','${k}')">${label}</button>`).join('')}</div>${body}${x.adminComment?`<div class="comment-card"><b>Комментарий администратора</b><div style="white-space:pre-wrap">${esc(x.adminComment)}</div></div>`:'<div class="admin-note">Комментариев администратора пока нет.</div>'}`;
+ host.innerHTML=`<div class="impersonate-banner">ПРОСМОТР АККАУНТА · ${esc(name)} <button class="btn secondary" style="float:right" onclick="renderAdmin('users')">← К пользователям</button></div><div class="sectionhead"><h2>${esc(name)}</h2><button class="btn" onclick="editCloudUser('${userId}')">✎ Редактировать</button></div><div class="admin-tabs">${tabs.map(([k,label])=>`<button class="${tab===k?'active':''}" onclick="renderCloudUserView('${userId}','${String(name).replace(/'/g,"\\'")}','${k}')">${label}</button>`).join('')}</div>${body}${x.adminComment?`<div class="comment-card"><b>Комментарий администратора</b><div style="white-space:pre-wrap">${esc(x.adminComment)}</div></div>`:'<div class="admin-note">Комментариев администратора пока нет.</div>'}`;
 }
 function editCloudUser(userId){
  const r=cloudAdminUsers.get(userId);if(!r)return;
  const x=r.state||{},name=r.profile.display_name||x.displayName||'';
  const email=x.email||x.profile?.email||'';
- $('adminContent').innerHTML=`<div class="sectionhead"><h2>Редактирование аккаунта</h2><button class="btn secondary" onclick="viewCloudUser(${cloudJsArg(userId)},${cloudJsArg(name)})">Назад</button></div>
+ $('adminContent').innerHTML=`<div class="sectionhead"><h2>Редактирование аккаунта</h2><button class="btn secondary" onclick="renderCloudUserView(${cloudJsArg(userId)},${cloudJsArg(name)},'home')">Назад</button></div>
  <div class="admin-field">Имя<input class="field" id="cloudEditName" value="${esc(name)}" maxlength="80"></div>
  <div class="admin-field">Почта<input class="field" id="cloudEditEmail" type="email" value="${esc(email)}" readonly aria-readonly="true"><div class="small muted">Почта входа управляется Supabase Auth и здесь отображается только для просмотра.</div></div>
  <div class="admin-field">Этап<select class="field" id="cloudEditStage">${cloudStageNames.map((v,i)=>`<option value="${i+1}">${v}</option>`).join('')}</select></div>
@@ -829,11 +835,14 @@ async function saveCloudUser(userId){
  x.profile={...(x.profile||{}),name,theme:x.theme,startWeight:start,targetWeight:target};
  if(Array.isArray(x.users)){x.users=x.users.map((u,i)=>i===0?({...u,name,email:u.email||x.email||'',theme:x.theme,weight:start,targetWeight:target,xp}):u);}
  const now=new Date().toISOString();
- const profileResult=await supabaseClient.from('profiles').update({display_name:name}).eq('id',userId);
- if(profileResult.error){notify('Не удалось обновить имя профиля: '+profileResult.error.message);return;}
- const stateResult=await supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:x,updated_at:now},{onConflict:'user_id'});
- if(stateResult.error){notify('Имя профиля обновлено, но данные не сохранены: '+stateResult.error.message);return;}
- r.state=x;r.updatedAt=now;r.profile.display_name=name;cloudAdminUsers.set(userId,r);syncAdminEditedCurrentAccount(userId,x);logCloudAdminAction('Изменение аккаунта',`${name} · ${xp} XP · этап ${x.stage} · цвет ${x.theme} · старт ${start??'—'} кг · цель ${target??'—'} кг`);notify('Изменения сохранены в Supabase.');viewCloudUser(userId,name,'home');
+ let profileResult,stateResult;
+ try{
+  profileResult=await cloudAdminQuery(signal=>supabaseClient.from('profiles').update({display_name:name}).eq('id',userId).abortSignal(signal),12000);
+  if(profileResult.error)throw profileResult.error;
+  stateResult=await cloudAdminQuery(signal=>supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:x,updated_at:now},{onConflict:'user_id'}).abortSignal(signal),12000);
+  if(stateResult.error)throw stateResult.error;
+ }catch(error){notify('Не удалось сохранить профиль: '+(error?.message||error));return;}
+ r.state=x;r.updatedAt=now;r.profile.display_name=name;cloudAdminUsers.set(userId,r);syncAdminEditedCurrentAccount(userId,x);logCloudAdminAction('Изменение аккаунта',`${name} · ${xp} XP · этап ${x.stage} · цвет ${x.theme} · старт ${start??'—'} кг · цель ${target??'—'} кг`);notify('Изменения сохранены в Supabase.');renderCloudUserView(userId,name,'home');
 }
 function syncAdminEditedCurrentAccount(userId,updatedState){
  if(!authUser?.id||authUser.id!==userId)return;
@@ -852,14 +861,14 @@ function syncAdminEditedCurrentAccount(userId,updatedState){
  renderStats();renderDiary();renderActivityHistory();renderEvents();renderAnalytics();
  save();
 }
-async function persistCloudAdminState(userId){const r=cloudAdminUsers.get(userId);if(!r)return false;const now=new Date().toISOString();const {error}=await supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:r.state,updated_at:now},{onConflict:'user_id'});if(error){notify('Не удалось сохранить изменения: '+error.message);return false;}r.updatedAt=now;cloudAdminUsers.set(userId,r);syncAdminEditedCurrentAccount(userId,r.state);return true;}
-async function cloudDiaryReaction(userId,index,emoji,label){const r=cloudAdminUsers.get(userId);if(!r)return;const arr=r.state.diary||[];if(!arr[index])return;if(label)arr[index].adminReaction={emoji,label,by:'Администратор',updated:new Date().toLocaleString('ru-RU')};else delete arr[index].adminReaction;if(await persistCloudAdminState(userId)){logCloudAdminAction('Реакция на дневник',`${r.profile.display_name||'Пользователь'} · ${label||'реакция снята'}`);notify(label?'Реакция сохранена.':'Реакция снята.');viewCloudUser(userId,r.profile.display_name||'Пользователь','diary');}}
-async function editCloudDiaryEntry(userId,index){const r=cloudAdminUsers.get(userId),entry=r?.state?.diary?.[index];if(!entry)return;const value=prompt('Текст записи:',entry.text||'');if(value===null)return;const time=prompt('Время (ЧЧ:ММ):',entry.time||'');if(time===null)return;const category=prompt('Категория:',entry.category||'Запись');if(category===null)return;if(!value.trim()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){notify('Проверь текст и время в формате ЧЧ:ММ.');return;}entry.text=value.trim();entry.time=time;entry.category=category.trim()||'Запись';if(await persistCloudAdminState(userId))viewCloudUser(userId,r.profile.display_name||'Пользователь','diary');}
-async function deleteCloudDiaryEntry(userId,index){const r=cloudAdminUsers.get(userId);if(!r||!confirm('Удалить эту запись дневника пользователя?'))return;r.state.diary.splice(index,1);if(await persistCloudAdminState(userId)){notify('Запись удалена.');viewCloudUser(userId,r.profile.display_name||'Пользователь','diary');}}
+async function persistCloudAdminState(userId){const r=cloudAdminUsers.get(userId);if(!r)return false;const now=new Date().toISOString();try{const result=await cloudAdminQuery(signal=>supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:r.state,updated_at:now},{onConflict:'user_id'}).abortSignal(signal),12000);if(result.error)throw result.error;r.updatedAt=now;cloudAdminUsers.set(userId,r);syncAdminEditedCurrentAccount(userId,r.state);return true;}catch(error){notify('Не удалось сохранить изменения: '+(error?.message||error));return false;}}
+async function cloudDiaryReaction(userId,index,emoji,label){const r=cloudAdminUsers.get(userId);if(!r)return;const arr=r.state.diary||[];if(!arr[index])return;if(label)arr[index].adminReaction={emoji,label,by:'Администратор',updated:new Date().toLocaleString('ru-RU')};else delete arr[index].adminReaction;if(await persistCloudAdminState(userId)){logCloudAdminAction('Реакция на дневник',`${r.profile.display_name||'Пользователь'} · ${label||'реакция снята'}`);notify(label?'Реакция сохранена.':'Реакция снята.');renderCloudUserView(userId,r.profile.display_name||'Пользователь','diary');}}
+async function editCloudDiaryEntry(userId,index){const r=cloudAdminUsers.get(userId),entry=r?.state?.diary?.[index];if(!entry)return;const value=prompt('Текст записи:',entry.text||'');if(value===null)return;const time=prompt('Время (ЧЧ:ММ):',entry.time||'');if(time===null)return;const category=prompt('Категория:',entry.category||'Запись');if(category===null)return;if(!value.trim()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){notify('Проверь текст и время в формате ЧЧ:ММ.');return;}entry.text=value.trim();entry.time=time;entry.category=category.trim()||'Запись';if(await persistCloudAdminState(userId))renderCloudUserView(userId,r.profile.display_name||'Пользователь','diary');}
+async function deleteCloudDiaryEntry(userId,index){const r=cloudAdminUsers.get(userId);if(!r||!confirm('Удалить эту запись дневника пользователя?'))return;r.state.diary.splice(index,1);if(await persistCloudAdminState(userId)){notify('Запись удалена.');renderCloudUserView(userId,r.profile.display_name||'Пользователь','diary');}}
 async function setCloudUserModule(userId,key,enabled){const r=cloudAdminUsers.get(userId);if(!r)return;r.state.modules=r.state.modules||{};r.state.modules[key]=enabled;if(await persistCloudAdminState(userId)){logCloudAdminAction('Модуль пользователя',`${r.profile.display_name||'Пользователь'} · ${key} · ${enabled?'включён':'выключен'}`);notify('Доступ к модулю обновлён.');}}
-async function toggleCloudUserTask(userId,key,checked){const r=cloudAdminUsers.get(userId);if(!r)return;const x=r.state;x.taskDay=todayKey();const t=(x.taskDefs||[]).find(v=>v.key===key);if(!t)return;x.tasks=x.tasks||{};if(!!x.tasks[key]===!!checked)return;const value=Math.max(0,Number(t.xp)||0),before=Math.max(0,Number(x.xp||0));const delta=checked?value:-Math.min(value,before);x.tasks[key]=!!checked;x.xp=before+delta;x.xpHistory=Array.isArray(x.xpHistory)?x.xpHistory:[];x.taskHistory=Array.isArray(x.taskHistory)?x.taskHistory:[];if(delta)x.xpHistory.push({date:todayKey(),delta});x.taskHistory.push({date:todayKey(),key,done:!!checked});if(await persistCloudAdminState(userId)){logCloudAdminAction('Задача пользователя',`${r.profile.display_name||'Пользователь'} · ${t.label||key} · ${checked?'отмечена':'снята'}`);notify('Задача обновлена.');viewCloudUser(userId,r.profile.display_name||'Пользователь','home');}}
-async function addCloudUserTask(userId){const r=cloudAdminUsers.get(userId);if(!r)return;const label=prompt('Название задачи:');if(label===null||!label.trim())return;const raw=prompt('Награда XP за выполнение:','50');if(raw===null)return;const xp=Number(raw);if(!Number.isInteger(xp)||xp<1||xp>100000){notify('Укажи целое число XP от 1 до 100000.');return;}r.state.taskDefs=Array.isArray(r.state.taskDefs)?r.state.taskDefs:[];const key='admin_'+Date.now();r.state.taskDefs.push({key,label:label.trim(),xp});r.state.tasks=r.state.tasks||{};r.state.tasks[key]=false;if(await persistCloudAdminState(userId)){logCloudAdminAction('Задача пользователя',`${r.profile.display_name||'Пользователь'} · добавлена ${label.trim()} (${xp} XP)`);notify('Задача добавлена.');viewCloudUser(userId,r.profile.display_name||'Пользователь','home');}}
-async function removeCloudUserTask(userId,index){const r=cloudAdminUsers.get(userId);if(!r||!confirm('Убрать эту задачу?'))return;r.state.taskDefs.splice(index,1);if(await persistCloudAdminState(userId)){logCloudAdminAction('Задача пользователя',`${r.profile.display_name||'Пользователь'} · удалена`);viewCloudUser(userId,r.profile.display_name||'Пользователь','home');}}
+async function toggleCloudUserTask(userId,key,checked){const r=cloudAdminUsers.get(userId);if(!r)return;const x=r.state;x.taskDay=todayKey();const t=(x.taskDefs||[]).find(v=>v.key===key);if(!t)return;x.tasks=x.tasks||{};if(!!x.tasks[key]===!!checked)return;const value=Math.max(0,Number(t.xp)||0),before=Math.max(0,Number(x.xp||0));const delta=checked?value:-Math.min(value,before);x.tasks[key]=!!checked;x.xp=before+delta;x.xpHistory=Array.isArray(x.xpHistory)?x.xpHistory:[];x.taskHistory=Array.isArray(x.taskHistory)?x.taskHistory:[];if(delta)x.xpHistory.push({date:todayKey(),delta});x.taskHistory.push({date:todayKey(),key,done:!!checked});if(await persistCloudAdminState(userId)){logCloudAdminAction('Задача пользователя',`${r.profile.display_name||'Пользователь'} · ${t.label||key} · ${checked?'отмечена':'снята'}`);notify('Задача обновлена.');renderCloudUserView(userId,r.profile.display_name||'Пользователь','home');}}
+async function addCloudUserTask(userId){const r=cloudAdminUsers.get(userId);if(!r)return;const label=prompt('Название задачи:');if(label===null||!label.trim())return;const raw=prompt('Награда XP за выполнение:','50');if(raw===null)return;const xp=Number(raw);if(!Number.isInteger(xp)||xp<1||xp>100000){notify('Укажи целое число XP от 1 до 100000.');return;}r.state.taskDefs=Array.isArray(r.state.taskDefs)?r.state.taskDefs:[];const key='admin_'+Date.now();r.state.taskDefs.push({key,label:label.trim(),xp});r.state.tasks=r.state.tasks||{};r.state.tasks[key]=false;if(await persistCloudAdminState(userId)){logCloudAdminAction('Задача пользователя',`${r.profile.display_name||'Пользователь'} · добавлена ${label.trim()} (${xp} XP)`);notify('Задача добавлена.');renderCloudUserView(userId,r.profile.display_name||'Пользователь','home');}}
+async function removeCloudUserTask(userId,index){const r=cloudAdminUsers.get(userId);if(!r||!confirm('Убрать эту задачу?'))return;r.state.taskDefs.splice(index,1);if(await persistCloudAdminState(userId)){logCloudAdminAction('Задача пользователя',`${r.profile.display_name||'Пользователь'} · удалена`);renderCloudUserView(userId,r.profile.display_name||'Пользователь','home');}}
 function currentParticipantKey(){return String(authUser?.id||state.profile?.email||state.email||state.displayName||'guest').trim().toLowerCase();}
 // XP awards for shared events are intentionally not processed locally; they need a server-side transaction to prevent duplicate credits across sessions.
 function settleExpiredEvents(){return false;}
@@ -1014,8 +1023,8 @@ async function activateAccount(user){
  let loaded=null,profileRow=null;
  try{
   const [stateResult,profileResult]=await Promise.all([
-   retryCloudQuery(()=>supabaseClient.from("user_app_state").select("state_json").eq("user_id",user.id).maybeSingle(),"Загрузка состояния аккаунта",1),
-   retryCloudQuery(()=>supabaseClient.from("profiles").select("id,display_name,role").eq("id",user.id).maybeSingle(),"Загрузка профиля",1)
+   retryCloudQuery(signal=>supabaseClient.from("user_app_state").select("state_json").eq("user_id",user.id).maybeSingle().abortSignal(signal),"Загрузка состояния аккаунта",1),
+   retryCloudQuery(signal=>supabaseClient.from("profiles").select("id,display_name,role").eq("id",user.id).maybeSingle().abortSignal(signal),"Загрузка профиля",1)
   ]);
   if(stateResult.error)throw stateResult.error;
   if(profileResult.error)console.warn("Profile lookup:",profileResult.error.message);
