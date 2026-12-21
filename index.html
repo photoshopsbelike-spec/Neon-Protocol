@@ -411,7 +411,7 @@ const achievements=[
  {id:"secret",icon:"?",name:"Неизвестный сигнал",desc:"Секретное достижение. Условие пока скрыто.",xp:200,secret:true}
 ];
 const DEFAULT_STATE=JSON.parse(JSON.stringify(state));
-let authUser=null, cloudReady=false, cloudSaveTimer=null, authMode="signup", accountActivationSeq=0, authFlowStarted=false, currentProfileRole=null;
+let authUser=null, cloudReady=false, cloudSaveTimer=null, authMode="signup", accountActivationSeq=0, authFlowStarted=false;
 const SUPABASE_URL="https://fctkmqipnadfyqvlgvyf.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_86FtAaXYdAGDSyNDw2J5uw_lCnQXm-1";
 let supabaseClient=null;
@@ -498,7 +498,7 @@ async function logoutAccount(){
   try{const {error}=await supabaseClient.from("user_app_state").upsert({user_id:oldUser.id,state_json:state,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)console.error("Supabase final save:",error.message);}
   catch(e){console.error("Supabase final save:",e);}
  }
- cloudReady=false;authUser=null;currentProfileRole=null;
+ cloudReady=false;authUser=null;
  if(supabaseClient){
   const {error}=await supabaseClient.auth.signOut({scope:"local"});
   if(error)console.error("Supabase sign out:",error.message);
@@ -524,12 +524,11 @@ async function openAdmin(){
  if(!authUser?.id||!supabaseClient){notify("Нет активного аккаунта.");return;}
  const button=document.querySelector('button[onclick="openAdmin()"]');if(button)button.disabled=true;
  try{
-  // Role was fetched during account activation. Reuse it instead of making
-  // another slow round-trip every time the admin panel is opened.
-  let role=currentProfileRole;
-  if(!role){const {data,error}=await supabaseClient.from("profiles").select("role").eq("id",authUser.id).maybeSingle();if(error)throw error;role=data?.role||null;currentProfileRole=role;}
-  if(role!=="admin"){notify("Доступ запрещён: у этого аккаунта нет роли администратора.");return;}
-  state.admin=true;document.body.classList.add("admin-mode");document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));$("admin").classList.add("active");$("accountMenu").classList.remove("show");renderAdmin("users");
+  const roleResult=await cloudAdminQuery(signal=>supabaseClient.from("profiles").select("role").eq("id",authUser.id).maybeSingle().abortSignal(signal),8000);
+  const {data,error}=roleResult;
+  if(error){notify("Не удалось проверить роль администратора: "+error.message);return;}
+  if(data?.role!=="admin"){notify("Доступ запрещён: у этого аккаунта нет роли администратора.");return;}
+  state.admin=true;document.body.classList.add("admin-mode");document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));$("admin").classList.add("active");$("accountMenu").classList.remove("show");await renderAdmin("users");
  }catch(e){notify("Не удалось проверить права администратора: "+(e.message||e));}
  finally{if(button)button.disabled=false;}
 }
@@ -659,29 +658,61 @@ function cloudJsArg(value){
  return "'"+String(value??"").replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"\\x22").replace(/</g,"\\x3c").replace(/\r/g,"\\r").replace(/\n/g,"\\n")+"'";
 }
 // Shared account directory and events are stored in the public Supabase tables.
-async function renderCloudAdminUsers(host){
- cloudAdminUsers.clear();
- host.innerHTML='<h2>Пользователи</h2><div class="muted small">Загружаю список аккаунтов…</div>';
- if(!supabaseClient||!authUser){host.innerHTML='<div class="empty">Нет активного подключения к Supabase.</div>';return;}
- // Fast path: one small SECURITY DEFINER RPC. It returns directory metadata
- // only; diary/activity/state are fetched only after opening a user.
- let list=[],rpcError=null;
+async function cloudAdminQuery(makeQuery,timeoutMs=10000){
+ const controller=new AbortController();let timer;
  try{
-  const result=await supabaseClient.rpc('admin_user_summaries');
-  if(result.error)rpcError=result.error;
-  else if(Array.isArray(result.data))list=result.data.map(r=>({id:r.user_id,display_name:r.display_name,role:r.role,created_at:r.created_at}));
-  else rpcError=new Error('Функция вернула неожиданный формат.');
- }catch(error){rpcError=error;}
- if(rpcError){
-  const {data:profiles,error}=await supabaseClient.from('profiles').select('id,display_name,role,created_at').order('created_at',{ascending:false});
-  if(error){host.innerHTML=`<h2>Пользователи</h2><div class="empty">Не удалось загрузить список аккаунтов: ${esc(error.message||rpcError.message||'Ошибка подключения')}. Выполни SQL-настройку из файла проекта.</div>`;return;}
-  list=(profiles||[]).map(p=>({id:p.id,display_name:p.display_name,role:p.role,created_at:p.created_at}));
+  return await Promise.race([
+   Promise.resolve().then(()=>makeQuery(controller.signal)),
+   new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('Превышено время ожидания ответа Supabase ('+Math.round(timeoutMs/1000)+' сек.).'));},timeoutMs);})
+  ]);
+ }finally{if(timer)clearTimeout(timer);}
+}
+let adminUsersLoadToken=0;
+async function renderCloudAdminUsers(host){
+ const loadToken=++adminUsersLoadToken;
+ cloudAdminUsers.clear();host.innerHTML='<h2>Пользователи</h2><div class="muted small">Загружаю список аккаунтов…</div>';
+ if(!supabaseClient||!authUser){host.innerHTML='<div class="empty">Нет активного подключения к Supabase.</div>';return;}
+ const isCurrent=()=>loadToken===adminUsersLoadToken&&$('adminContent')===host;
+ const renderList=(list,full,warning='')=>{
+  if(!isCurrent())return;
+  list.forEach(profile=>{
+   const x=profile._summary||{};
+   cloudAdminUsers.set(profile.id,{state:profile._state||{email:x.email||'',xp:x.xp??0,stage:x.stage??1,displayName:profile.display_name||''},updatedAt:x.updated_at||null,profile:{id:profile.id,display_name:profile.display_name||''},summaryOnly:full});
+  });
+  host.innerHTML=`<div class="sectionhead"><h2>Пользователи</h2><span class="eyebrow">${list.length} аккаунтов</span></div><p class="small muted">${full?'Все зарегистрированные аккаунты из общей базы.':'Список профилей загружен. Подробности аккаунта подгружаются при открытии.'}</p>${list.map(u=>{const x=u._summary||{},stage=x.stage==null?'Этап —':(cloudStageNames[Math.max(0,Math.min(4,Number(x.stage||1)-1))]||'Начальные данные'),stats=x.xp==null?'Данные загрузятся при открытии':`${Number(x.xp||0)} XP · ${esc(stage)}`;return `<div class="user-row cloud-user-row"><div class="cloud-user-main"><b>${esc(u.display_name||'Участник')}</b><div class="small muted">${esc(x.email||'Почта не указана')} · ${stats}</div></div><div class="cloud-user-actions"><button class="btn secondary" onclick="viewCloudUser(${cloudJsArg(u.id)})">Открыть</button><button class="pencil" title="Редактировать аккаунт" aria-label="Редактировать аккаунт" onclick="openCloudUserEditor(${cloudJsArg(u.id)})">✎</button></div></div>`}).join('')||'<div class="empty">Пока нет зарегистрированных аккаунтов.</div>'}${warning?`<p class="admin-note">${esc(warning)}</p>`:''}`;
+ };
+ // Запрашиваем компактную сводку и список профилей одновременно. Если RPC
+ // зависает, обычный список всё равно появляется сразу после ответа profiles.
+ const summaryPromise=cloudAdminQuery(signal=>supabaseClient.rpc('admin_user_summaries').abortSignal(signal),10000)
+  .then(result=>{if(result.error)throw new Error(result.error.message||'Ошибка RPC');if(!Array.isArray(result.data))throw new Error('Неожиданный формат ответа RPC');return result.data.map(r=>({id:r.user_id,display_name:r.display_name,role:r.role,created_at:r.created_at,_summary:{email:r.email,xp:Number(r.xp||0),stage:Number(r.stage||1),updated_at:r.updated_at}}));});
+ const profilesPromise=cloudAdminQuery(signal=>supabaseClient.from('profiles').select('id,display_name,role,created_at').order('created_at',{ascending:false}).abortSignal(signal),10000)
+  .then(result=>{if(result.error)throw new Error(result.error.message||'Ошибка чтения profiles');return (result.data||[]).map(profile=>({...profile,_summary:{email:'',xp:null,stage:null,updated_at:null}}));});
+ const first=await Promise.race([
+  summaryPromise.then(list=>({kind:'summary',list}),error=>({kind:'summaryError',error})),
+  profilesPromise.then(list=>({kind:'profiles',list}),error=>({kind:'profilesError',error}))
+ ]);
+ if(!isCurrent())return;
+ if(first.kind==='summary'){
+  renderList(first.list,true);
+  return;
  }
- list.forEach(profile=>cloudAdminUsers.set(profile.id,{
-  state:{displayName:profile.display_name||'',stage:1,xp:0},updatedAt:null,
-  profile:{id:profile.id,display_name:profile.display_name||'',role:profile.role,created_at:profile.created_at},summaryOnly:true
- }));
- host.innerHTML=`<div class="sectionhead"><h2>Пользователи</h2><span class="eyebrow">${list.length} аккаунтов</span></div><p class="small muted">Показываются только данные профиля. Дневник, активность и аналитика загружаются отдельно при открытии аккаунта.</p>${list.map(u=>`<div class="user-row cloud-user-row"><div class="cloud-user-main"><b>${esc(u.display_name||'Участник')}</b><div class="small muted">Аккаунт зарегистрирован · подробности загрузятся при открытии</div></div><div class="cloud-user-actions"><button class="btn secondary" onclick="viewCloudUser(${cloudJsArg(u.id)},${cloudJsArg(u.display_name||'')})">Открыть</button><button class="pencil" title="Редактировать аккаунт" aria-label="Редактировать аккаунт" onclick="openCloudUserEditor(${cloudJsArg(u.id)})">✎</button></div></div>`).join('')||'<div class="empty">Пока нет зарегистрированных аккаунтов.</div>'}`;
+ if(first.kind==='profiles'){
+  renderList(first.list,false);
+  // RPC может прийти позже и добавить почту, XP и этапы без повторной загрузки.
+  summaryPromise.then(list=>{if(isCurrent())renderList(list,true);}).catch(error=>{
+   if(isCurrent()){
+    const note=host.querySelector('.admin-note');if(!note){const p=document.createElement('p');p.className='admin-note';p.textContent='Сводка не загрузилась; список аккаунтов доступен, подробности открываются отдельно. '+(error?.message||'');host.appendChild(p);}
+   }
+  });
+  return;
+ }
+ // Если первым завершился неудачный запрос, ждём второй, но не дольше его таймаута.
+ try{
+  const list=first.kind==='summaryError'?await profilesPromise:await summaryPromise;
+  renderList(list,first.kind==='profilesError');
+ }catch(error){
+  if(isCurrent())host.innerHTML=`<h2>Пользователи</h2><div class="empty">Не удалось загрузить список. ${esc(first.error?.message||'')} ${esc(error?.message||String(error))}</div>`;
+ }
 }
 
 const cloudAdminUsers = new Map();
@@ -928,23 +959,14 @@ async function activateAccount(user){
  if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
  let loaded=null,profileRow=null;
  try{
-  // One indexed RPC replaces two separate PostgREST reads during login.
-  let boot=null;
-  try{const bootResult=await supabaseClient.rpc('np_get_my_account_bootstrap');if(!bootResult.error&&Array.isArray(bootResult.data)&&bootResult.data.length)boot=bootResult.data[0];}
-  catch(rpcError){console.warn('Bootstrap RPC unavailable; using compatibility reads:',rpcError);}
-  if(boot){
-   loaded=boot.state_json||null;
-   profileRow={id:user.id,display_name:boot.display_name||null,role:boot.role||null};
-  }else{
-   const [stateResult,profileResult]=await Promise.all([
-    retryCloudQuery(()=>supabaseClient.from("user_app_state").select("state_json").eq("user_id",user.id).maybeSingle(),"Загрузка состояния аккаунта",1),
-    retryCloudQuery(()=>supabaseClient.from("profiles").select("id,display_name,role").eq("id",user.id).maybeSingle(),"Загрузка профиля",1)
-   ]);
-   if(stateResult.error)throw stateResult.error;
-   if(profileResult.error)throw profileResult.error;
-   loaded=stateResult.data?.state_json||null;profileRow=profileResult.data||null;
-  }
-  currentProfileRole=profileRow?.role||null;
+  const [stateResult,profileResult]=await Promise.all([
+   retryCloudQuery(()=>supabaseClient.from("user_app_state").select("state_json").eq("user_id",user.id).maybeSingle(),"Загрузка состояния аккаунта",1),
+   retryCloudQuery(()=>supabaseClient.from("profiles").select("id,display_name,role").eq("id",user.id).maybeSingle(),"Загрузка профиля",1)
+  ]);
+  if(stateResult.error)throw stateResult.error;
+  if(profileResult.error)console.warn("Profile lookup:",profileResult.error.message);
+  if(stateResult.data?.state_json)loaded=stateResult.data.state_json;
+  profileRow=profileResult.data||null;
  }catch(e){if(activationId===accountActivationSeq)$("registrationError").textContent="Не удалось загрузить данные из Supabase: "+(e.message||e);return false;}
  if(activationId!==accountActivationSeq)return false;
  const {data:sessionCheck}=await supabaseClient.auth.getSession();
@@ -1035,7 +1057,7 @@ async function handleAuthSubmit(e){e.preventDefault();if($("authSubmit").disable
    if(previousUser?.id&&cloudReady){const snapshot=JSON.parse(JSON.stringify(state));const {error:saveError}=await supabaseClient.from("user_app_state").upsert({user_id:previousUser.id,state_json:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(saveError)console.error("Save before account switch:",saveError.message);}
    const {data:sessionData}=await supabaseClient.auth.getSession();
    if(sessionData?.session){const {error:signOutError}=await supabaseClient.auth.signOut({scope:"local"});if(signOutError)throw new Error("Не удалось завершить предыдущую сессию: "+signOutError.message);}
-   authUser=null;cloudReady=false;currentProfileRole=null;
+   authUser=null;cloudReady=false;
    // signOut({scope:'local'}) already clears the previous session. Leave token storage to Supabase.
    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
    if(error)throw error;
@@ -1087,7 +1109,7 @@ async function loadSupabaseLibrary(){
   let recoveringPassword=window.location.hash.includes("type=recovery")||new URLSearchParams(window.location.search).get("type")==="recovery";
   supabaseClient.auth.onAuthStateChange((event)=>{
    if(event==="PASSWORD_RECOVERY"){recoveringPassword=true;showPasswordRecovery();}
-   if(event==="SIGNED_OUT"){accountActivationSeq++;cloudReady=false;authUser=null;currentProfileRole=null;if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}}
+   if(event==="SIGNED_OUT"){accountActivationSeq++;cloudReady=false;authUser=null;if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}}
   });
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
   if(recoveringPassword){showPasswordRecovery();}
