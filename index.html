@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEON PROTOCOL — V4.5 · награды событий и компактное расписание</title>
+<title>NEON PROTOCOL — V4.6 · быстрые события и единое расписание</title>
 <style>
 :root{--bg:#090d13;--panel:#111923;--panel2:#151f2b;--line:#263545;--text:#e7f0f7;--muted:#8293a4;--cyan:#42e8e0;--pink:#ff4fa3;--violet:#9d7bff;--green:#61e6a6;--danger:#ff647c;--glow:0 0 22px #42e8e022}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#15323c 0,transparent 34%),radial-gradient(ellipse at 0 30%,#20152b 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.45 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -336,7 +336,21 @@ header{
 .activity-history .user-row{margin:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 .activity-history .user-row span{color:var(--muted);font-size:11px;line-height:1.2;white-space:nowrap}
 .activity-history .user-row b{font-size:11px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:380px){.activity-history{gap:5px}.activity-history .user-row{padding:5px 6px}.activity-history .user-row b{font-size:10px}}</style>
+@media(max-width:380px){.activity-history{gap:5px}.activity-history .user-row{padding:5px 6px}.activity-history .user-row b{font-size:10px}}
+/* V4.6 — приём пищи, время и отметки в одной строке */
+.s2-schedule-body .s2-meal-list{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid var(--line)}
+.s2-schedule-body .s2-meal-list .s2-meal-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.s2-schedule-body .s2-meal-main{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto}
+.s2-schedule-body .s2-meal-main b{font-size:13px;white-space:nowrap}
+.s2-schedule-body .s2-meal-time{width:100px;min-width:0;min-height:32px;padding:4px 6px;font-size:13px}
+.s2-schedule-body .s2-meal-main .s2-snack-del{width:26px;height:26px;min-height:26px}
+.s2-schedule-body .s2-meal-state{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1 1 auto;min-width:0}
+.s2-schedule-body .s2-meal-state small{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.s2-schedule-body .s2-meal-state .s2-mark{display:flex;gap:5px;flex-wrap:nowrap;flex:0 0 auto}
+.s2-schedule-body .s2-meal-state .s2-mark button{min-height:28px;padding:4px 8px;font-size:11px;white-space:nowrap}
+.s2-schedule-body .s2-schedule-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
+.s2-schedule-body .s2-schedule-foot .s2-mini-btn{min-height:34px;padding:6px 10px;font-size:12px}
+@media(max-width:400px){.s2-schedule-body .s2-meal-time{width:92px}.s2-schedule-body .s2-meal-state small{display:none}.s2-schedule-body .s2-meal-state .s2-mark button{padding:4px 7px;font-size:10px}}</style>
 </head>
 <body>
 <div class="registration-screen hidden" id="registrationScreen">
@@ -419,9 +433,9 @@ header{
 <section class="page" id="diary"><div class="panel"><div class="eyebrow">Личный журнал</div><h2>Дневник</h2><p class="muted small">Записывай приёмы пищи, перекусы и заметки — без оценок и штрафов.</p>
 
 <div class="inputrow"><input class="field" id="foodTime" type="time"><select class="field" id="foodCategory"><option>Завтрак</option><option>Обед</option><option>Ужин</option><option>Перекус</option><option>Заметка</option></select><input class="field grow" id="foodText" placeholder="Описание записи"><button class="btn" onclick="addDiary()">Добавить</button></div><details class="s2-schedule-note hidden" id="stage2Meals"><summary><span><b>Расписание питания</b><small>Настройки и отметки по приёмам пищи</small></span><span class="s2-note-chevron">⌄</span></summary><div class="s2-schedule-body"><div class="small muted">Время — ориентир. Отметки помогают увидеть общую картину, без оценок и штрафов.</div>
-<div class="s2-meal-bar"><label class="s2-meal-field"><span>Завтрак</span><input class="field" type="time" id="s2Breakfast"></label><label class="s2-meal-field"><span>Обед</span><input class="field" type="time" id="s2Lunch"></label><label class="s2-meal-field"><span>Ужин</span><input class="field" type="time" id="s2Dinner"></label></div>
-<div class="s2-snacks-line"><div class="s2-snacks-head"><b>Перекусы</b><div class="s2-snacks-actions"><button class="btn secondary s2-mini-btn" type="button" onclick="addStage2Snack()">+ Перекус</button><button class="btn secondary s2-mini-btn" type="button" onclick="saveStage2MealSettings()">Сохранить расписание</button></div></div><div id="s2SnackList" class="s2-snack-list"></div></div>
-<div id="s2MealChecks" class="cloud-task-list s2-meal-checks"></div></div></details><div class="diary-tabs" id="diaryTabs"><button type="button" class="diary-tab active" data-view="today" onclick="setDiaryView('today')">Сегодня</button><button type="button" class="diary-tab" data-view="history" onclick="setDiaryView('history')">История</button></div><div id="diaryList" style="margin-top:18px" class="empty">Записей пока нет.</div></div></section>
+<div class="s2-meal-list" id="s2MealList"></div>
+<div class="s2-schedule-foot"><button class="btn secondary s2-mini-btn" type="button" onclick="addStage2Snack()">+ Перекус</button><span class="small muted">Отметки сохраняются сразу</span></div>
+<div class="s2-schedule-foot" style="margin-top:4px"><button class="btn secondary s2-mini-btn" type="button" onclick="saveStage2MealSettings()">Сохранить расписание</button></div></div></details><div class="diary-tabs" id="diaryTabs"><button type="button" class="diary-tab active" data-view="today" onclick="setDiaryView('today')">Сегодня</button><button type="button" class="diary-tab" data-view="history" onclick="setDiaryView('history')">История</button></div><div id="diaryList" style="margin-top:18px" class="empty">Записей пока нет.</div></div></section>
 
 <section class="page" id="activity"><div class="grid two-col"><div class="panel"><div class="eyebrow">Активность</div><h2>Шаги за день</h2><div id="activityStepPrompt" class="step-highlight">Сначала установи шагомер. Вводить количество шагов можно в конце дня</div><div class="inputrow"><input class="field grow" id="stepsInput2" type="number" min="0" placeholder="Количество шагов"><button class="btn" onclick="saveSteps(true)">Сохранить</button></div></div><div class="panel"><div class="eyebrow">История</div><h2>Недавняя активность</h2><p class="muted small">Здесь отображаются сохранённые значения шагов по дням.</p><div id="activityHistory" class="small muted">Пока нет записей.</div></div></div>
 <div class="grid two-col stage2-activity-grid hidden" id="stage2Activity" style="margin-top:16px">
@@ -565,23 +579,32 @@ function award(id){/* Модуль достижений временно отк�
   if(meals)meals.classList.toggle('hidden',!visible);if(activity)activity.classList.toggle('hidden',!visible);
   if(!visible)return;
   const d=stage2Data(),m=d.mealSchedule,w=d.walkPlan;
-  [['s2Breakfast','breakfast'],['s2Lunch','lunch'],['s2Dinner','dinner']].forEach(([id,k])=>{if($(id))$(id).value=m[k]||'';});
-  renderStage2SnackInputs();
+  const today=todayKey();
+  const mealRows=[['breakfast','Завтрак',m.breakfast,false],['lunch','Обед',m.lunch,false],['dinner','Ужин',m.dinner,false],...(m.snacks||[]).map((time,i)=>['snack_'+i,'Перекус '+(i+1),time,true])];
+  const mealHost=$('s2MealList');
+  if(mealHost)mealHost.innerHTML=mealRows.map(([key,label,time,isSnack])=>{
+   const logRow=d.mealLog.find(v=>v.date===today&&v.meal===key);
+   const status=logRow?(logRow.done?'Отмечено':'Не отмечено'):'Без отметки';
+   const idx=isSnack?Number(key.slice(6)):0;
+   const timeInput=isSnack
+    ?`<input class="field s2-meal-time" type="time" data-s2-snack="${idx}" value="${esc(time||'')}" aria-label="Время: ${label}" onchange="updateStage2Snack(${idx},this.value)">`
+    :`<input class="field s2-meal-time" type="time" id="s2${key[0].toUpperCase()+key.slice(1)}" value="${esc(time||'')}" aria-label="Время: ${label}" onchange="updateStage2MealTime('${key}',this.value)">`;
+   const del=isSnack?`<button type="button" class="s2-snack-del" title="Удалить перекус" aria-label="Удалить перекус ${idx+1}" onclick="removeStage2Snack(${idx})">×</button>`:'';
+   return `<div class="s2-meal-row${isSnack?' is-snack':''}"><div class="s2-meal-main"><b>${label}</b>${timeInput}${del}</div><div class="s2-meal-state"><small>${status}</small><div class="s2-mark"><button type="button" class="${logRow?.done===true?'active':''}" onclick="setStage2Meal('${key}',true)">Выполнено</button><button type="button" class="${logRow?.done===false?'active':''}" onclick="setStage2Meal('${key}',false)">Не выполнено</button></div></div></div>`;
+  }).join('');
   if($('s2WalkTime'))$('s2WalkTime').value=w.time||'17:00';if($('s2WalkDuration'))$('s2WalkDuration').value=Number(w.duration||25);
   document.querySelectorAll('#s2WalkDays input').forEach(el=>el.checked=(w.days||[]).includes(Number(el.value)));
   if($('s2HydrationOn'))$('s2HydrationOn').checked=!!d.hydration.enabled;if($('s2HydrationTime'))$('s2HydrationTime').value=d.hydration.time||'14:00';if($('s2WalkReminderOn'))$('s2WalkReminderOn').checked=d.walkReminder.enabled!==false;if($('s2WalkReminderTime'))$('s2WalkReminderTime').value=d.walkReminder.time||'09:00';
-  const today=todayKey();
-  const mealItems=[['breakfast','Завтрак',m.breakfast],['lunch','Обед',m.lunch],['dinner','Ужин',m.dinner],...(m.snacks||[]).map((time,i)=>['snack_'+i,'Перекус '+(i+1),time])].filter(v=>v[2]);
-  const checkHost=$('s2MealChecks');if(checkHost)checkHost.innerHTML=mealItems.map(([key,label,time])=>{const row=d.mealLog.find(v=>v.date===today&&v.meal===key);const status=row?(row.done?'Отмечено':'Не отмечено'):'Без отметки';return `<div class="s2-meal-row"><div class="s2-meal-info"><b>${label}</b><span>${esc(time)}</span><small>${status}</small></div><div class="s2-mark"><button type="button" class="${row?.done===true?'active':''}" onclick="setStage2Meal('${key}',true)">Выполнено</button><button type="button" class="${row?.done===false?'active':''}" onclick="setStage2Meal('${key}',false)">Не выполнено</button></div></div>`}).join('')||'<div class="empty">Сначала укажи время приёмов пищи.</div>';
   const day=new Date().getDay(),moved=d.walkLog.find(v=>v.rescheduledTo===today),movedAway=d.walkLog.find(v=>v.date===today&&!!v.rescheduledTo),scheduled=(w.days||[]).includes(day)||!!moved||!!movedAway,log=d.walkLog.find(v=>v.date===today&&v.status!=='planned'),walkHost=$('s2WalkToday'),walkTime=moved?.rescheduledTime||movedAway?.rescheduledTime||w.time||'17:00';
   if(walkHost)walkHost.innerHTML=scheduled?`<div class="s2-walk-card"><div class="s2-walk-top"><div><b>${moved?'Перенесённая прогулка':movedAway?'Прогулка перенесена':'Сегодня запланирована прогулка'}</b><div class="small muted">${movedAway&&!moved?'Не была · новая дата: '+esc(movedAway.rescheduledTo||'—')+' · '+esc(movedAway.rescheduledTime||w.time||'17:00'):esc(walkTime)+' · ориентир '+Number(w.duration||25)+' минут'}</div></div><span class="s2-walk-state">${movedAway&&!moved?'Не была · перенос сохранён':log?(log.done?'Выполнено':log.status==='missed'?'Не была':'Отмечено'):'Ожидает отметки'}</span></div>${movedAway&&!moved?'<div class="small muted">Перенос уже сохранён. На исходную дату больше ничего отмечать не нужно.</div>':log?`<div class="small muted">${log.done?'Прогулка отмечена · '+Number(log.duration||0)+' мин':'Отметка сохранена.'}</div>`:`<div class="s2-walk-actions"><button type="button" class="btn" onclick="completeStage2Walk()">Была</button><button type="button" class="btn secondary" onclick="markStage2WalkMissed()">Не была</button><button type="button" class="btn secondary" onclick="openStage2Reschedule()">Перенести</button><input id="s2WalkRescheduleDate" class="s2-date-picker" type="date" min="${new Date(Date.now()+86400000).toISOString().slice(0,10)}" aria-label="Новая дата прогулки" onchange="rescheduleStage2Walk(this.value)"></div>`}</div>`:'<div class="small muted">На сегодня прогулка не запланирована.</div>';
   const recent=d.walkLog.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5),logHost=$('s2WalkLog');if(logHost)logHost.innerHTML=recent.length?'<b>Последние отметки</b><div class="s2-recent-walks">'+recent.map(v=>`<div><span>${esc(v.date)}</span><span>${v.rescheduledTo?'Не была · перенесена на '+esc(v.rescheduledTo)+' в '+esc(v.rescheduledTime||'—'):v.done?'Была · '+Number(v.duration||0)+' мин':'Не была'}</span></div>`).join('')+'</div>':'Отметок пока нет.';
  }
- function renderStage2SnackInputs(){const host=$('s2SnackList');if(!host)return;const snacks=stage2Data().mealSchedule.snacks||[];host.innerHTML=snacks.map((time,i)=>`<div class="s2-snack-chip"><span>Перекус ${i+1}</span><input class="field" type="time" data-s2-snack="${i}" value="${esc(time)}" aria-label="Время перекуса ${i+1}" onchange="updateStage2Snack(${i},this.value)"><button type="button" class="s2-snack-del" title="Удалить перекус" aria-label="Удалить перекус ${i+1}" onclick="removeStage2Snack(${i})">×</button></div>`).join('')||'<div class="small muted">Перекусы не добавлены.</div>';}
- function updateStage2Snack(i,value){const d=stage2Data();d.mealSchedule.snacks[i]=value;}
- function addStage2Snack(){const d=stage2Data();if(d.mealSchedule.snacks.length>=8){notify('Можно добавить не больше восьми перекусов.');return;}d.mealSchedule.snacks.push('16:00');renderStage2SnackInputs();save();requestAnimationFrame(()=>{const field=document.querySelector('[data-s2-snack="'+(d.mealSchedule.snacks.length-1)+'"]');if(field){field.focus();field.scrollIntoView({block:'nearest',behavior:'smooth'});}});}
- function removeStage2Snack(i){const d=stage2Data();d.mealSchedule.snacks.splice(i,1);renderStage2SnackInputs();}
- function saveStage2MealSettings(){const d=stage2Data();d.mealSchedule.breakfast=$('s2Breakfast').value;d.mealSchedule.lunch=$('s2Lunch').value;d.mealSchedule.dinner=$('s2Dinner').value;d.mealSchedule.snacks=[...document.querySelectorAll('[data-s2-snack]')].map(el=>el.value).filter(Boolean);save();renderStage2Panel();renderDiary();notify('Расписание питания сохранено.');}
+ function renderStage2SnackInputs(){renderStage2Panel();}
+ function updateStage2MealTime(key,value){const d=stage2Data();d.mealSchedule[key]=value||'';save();}
+ function updateStage2Snack(i,value){const d=stage2Data();d.mealSchedule.snacks[i]=value||'';save();}
+ function addStage2Snack(){const d=stage2Data();if(d.mealSchedule.snacks.length>=8){notify('Можно добавить не больше восьми перекусов.');return;}d.mealSchedule.snacks.push('16:00');save();renderStage2Panel();requestAnimationFrame(()=>{const field=document.querySelector('[data-s2-snack="'+(d.mealSchedule.snacks.length-1)+'"]');if(field){field.focus();field.scrollIntoView({block:'nearest'});}});}
+ function removeStage2Snack(i){const d=stage2Data();d.mealSchedule.snacks.splice(i,1);d.mealLog=d.mealLog.filter(v=>{const m=/^snack_(\d+)$/.exec(String(v.meal||''));if(!m)return true;const idx=Number(m[1]);if(idx===i)return false;if(idx>i)v.meal='snack_'+(idx-1);return true;});save();renderStage2Panel();renderDiary();}
+ function saveStage2MealSettings(){const d=stage2Data();['breakfast','lunch','dinner'].forEach(k=>{const el=$('s2'+k[0].toUpperCase()+k.slice(1));if(el)d.mealSchedule[k]=el.value||'';});const snacks=[...document.querySelectorAll('[data-s2-snack]')].map(el=>el.value||'').filter(Boolean);if(snacks.length)d.mealSchedule.snacks=snacks;save();renderStage2Panel();renderDiary();notify('Расписание питания сохранено.');}
  function validateStage2WalkDays(el){const checked=[...document.querySelectorAll('#s2WalkDays input:checked')];if(checked.length>4){el.checked=false;notify('Четыре дня в неделю — уже достаточно для начала. Выбери не больше четырёх.');}}
  function saveStage2WalkSettings(){const d=stage2Data(),days=[...document.querySelectorAll('#s2WalkDays input:checked')].map(el=>Number(el.value));if(days.length>4){notify('Выбери не больше четырёх дней прогулок в неделю.');return;}d.walkPlan={days,time:$('s2WalkTime').value||'17:00',duration:Math.max(5,Math.min(180,Number($('s2WalkDuration').value)||25))};save();renderStage2Panel();notify('План прогулок сохранён.');}
  function saveStage2Reminders(){const d=stage2Data();d.hydration={enabled:$('s2HydrationOn').checked,time:$('s2HydrationTime').value||'14:00'};d.walkReminder={enabled:$('s2WalkReminderOn').checked,time:$('s2WalkReminderTime').value||'09:00'};save();notify('Настройки напоминаний сохранены.');}
@@ -623,7 +646,7 @@ function recordXP(delta){state.xpHistory.push({date:todayKey(),delta});}
 function renderActivityHistory(){let el=$("activityHistory");if(!el)return;let rows=[...(state.stepHistory||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,10);el.innerHTML=rows.length?`<div class="activity-history">`+rows.map(x=>{const d=String(x.date||'');const short=d.length>=10?d.slice(8,10)+'.'+d.slice(5,7):d;return `<div class="user-row" title="${esc(d)}"><span>${esc(short)}</span><b>${Number(x.steps).toLocaleString("ru-RU")} шагов</b></div>`;}).join("")+`</div>`:'<div class="empty">Пока нет сохранённых дней.</div>'}
 
 function card(a,yes){return `<div class="achievement ${yes?"earned":""}"><div class="ach-icon">${a.secret&&!yes?"?":a.icon}</div>${yes?'<span class="ach-check">✓</span>':""}<h3>${a.secret&&!yes?"???":a.name}</h3><p>${a.secret&&!yes?"Условие неизвестно":a.desc}</p></div>`}
-function switchPage(page){if(state.admin&&page!=="admin"){exitAdmin();return}document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===page));document.querySelectorAll("#mainNav .navbtn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("accountMenu").classList.remove("show");if(page==="analytics")renderAnalytics();if(page==="diary"){renderDiary();renderStage2Panel();}if(page==="events"){renderEvents();if(authUser&&supabaseClient&&!state.admin)refreshSharedEvents(false).catch(()=>{});}if(page==="activity"){renderActivityHistory();renderStage2Panel();}}
+function switchPage(page){if(state.admin&&page!=="admin"){exitAdmin();return}document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===page));document.querySelectorAll("#mainNav .navbtn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("accountMenu").classList.remove("show");if(page==="analytics")renderAnalytics();if(page==="diary"){renderDiary();renderStage2Panel();}if(page==="events"){renderEvents();if(authUser&&supabaseClient&&!state.admin)refreshSharedEvents(false,true).catch(()=>{});}if(page==="activity"){renderActivityHistory();renderStage2Panel();}}
 document.querySelectorAll("#mainNav .navbtn").forEach(b=>b.addEventListener("click",()=>switchPage(b.dataset.page)));
 document.querySelectorAll("[data-admin]").forEach(b=>b.addEventListener("click",()=>renderAdmin(b.dataset.admin)));
 function openModal(id){$(id).classList.add("show")}function closeModal(id){$(id).classList.remove("show")}
@@ -795,13 +818,14 @@ setInterval(()=>{if(settleExpiredEvents()){renderStats();renderEvents();}},30000
 // и периодически, без блокировки интерфейса. Частые события (Realtime, возврат
 // во вкладку) склеиваются в один запрос и не запускают шторм одинаковых чтений.
 let sharedEventsRealtimeChannel=null,sharedEventsRealtimeTimer=null,sharedEventsCooldownUntil=0;
-function scheduleSharedEventsRefresh(delay=500){
+function scheduleSharedEventsRefresh(delay=300,force=false){
+ if(sharedEventsRealtimeTimer&&!force)return;
  if(sharedEventsRealtimeTimer)clearTimeout(sharedEventsRealtimeTimer);
  sharedEventsRealtimeTimer=setTimeout(()=>{
   sharedEventsRealtimeTimer=null;
   if(!authUser||!supabaseClient)return;
   if(state.admin&&document.querySelector('[data-admin="events"]')?.classList.contains('active'))renderCloudAdminEvents($('adminContent'),{silent:true}).catch(()=>{});
-  else refreshSharedEvents(false).catch(()=>{});
+  else refreshSharedEvents(false,force||delay===0).catch(()=>{});
  },delay);
 }
 function ensureSharedEventsRealtime(){
@@ -810,6 +834,7 @@ function ensureSharedEventsRealtime(){
   sharedEventsRealtimeChannel=supabaseClient.channel('np-shared-events')
    .on('postgres_changes',{event:'*',schema:'public',table:'events'},()=>scheduleSharedEventsRefresh(400))
    .on('postgres_changes',{event:'*',schema:'public',table:'event_participants'},()=>scheduleSharedEventsRefresh(600))
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'user_app_state',filter:'user_id=eq.'+authUser.id},()=>setTimeout(()=>syncOwnStateFromServer().catch(()=>{}),300))
    .subscribe();
  }catch(error){console.warn('Shared events realtime:',error);}
 }
@@ -818,8 +843,18 @@ function resetSharedEventsRealtime(){
  if(sharedEventsRealtimeChannel&&supabaseClient){try{supabaseClient.removeChannel(sharedEventsRealtimeChannel);}catch(e){}}
  sharedEventsRealtimeChannel=null;
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&authUser&&supabaseClient&&!state.admin)scheduleSharedEventsRefresh(300);});
-setInterval(()=>{if(document.visibilityState==='visible'&&authUser&&supabaseClient&&!state.admin&&!sharedEventsRefreshPromise)refreshSharedEvents(false).catch(()=>{});},90000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&authUser&&supabaseClient)scheduleSharedEventsRefresh(120,true);});
+window.addEventListener('focus',()=>{if(authUser&&supabaseClient)scheduleSharedEventsRefresh(120,true);});
+// Лёгкая сверка каждые 4 секунды: события и награды обновляются на глазах,
+// даже если Realtime для таблиц не включён в базе. Один запрос, без мигания.
+setInterval(()=>{
+ if(document.visibilityState!=='visible'||!authUser||!supabaseClient)return;
+ if(state.admin){
+  if(document.querySelector('[data-admin="events"]')?.classList.contains('active'))renderCloudAdminEvents($('adminContent'),{silent:true}).catch(()=>{});
+  return;
+ }
+ refreshSharedEvents(false,true).catch(()=>{});
+},2500);
 setInterval(()=>{if(authUser?.id)checkStage2Reminders();if(!authUser?.id||!state.stageControl||state.stageControl.mode!=='auto')return;const old=Number(state.stage||1);applyNPStageClock(state,state.profile?.registeredAt);if(Number(state.stage)!==old){save();renderStats();notify('Этап программы обновлён автоматически.');}},60000);
 
 // Safely quote values embedded into inline event handlers.
@@ -1177,12 +1212,50 @@ function renderAdminEventsListOnly(events,people,warning,loading){
  const host=document.getElementById('adminEventsList');if(!host)return;
  const endedIds=events.filter(e=>e.status==='ended'||(e.ends_at&&new Date(e.ends_at).getTime()<=Date.now())).map(e=>e.id);
  const note=document.querySelector('.admin-events-refresh-note');if(note)note.textContent=loading?'Обновляю события…':'';
- host.innerHTML=(warning?`<div class="admin-note">${esc(warning)}</div>`:'')+(events.length?events.map((e,i)=>adminEventParticipantsHtml(events,people,i)).join(''):'<div class="empty">Событий пока нет.</div>');
+ const html=(warning?`<div class="admin-note">${esc(warning)}</div>`:'')+(events.length?events.map((e,i)=>adminEventParticipantsHtml(events,people,i)).join(''):'<div class="empty">Событий пока нет.</div>');
+ // Перерисовываем список только когда он реально изменился — без мигания.
+ if(host.dataset.sig!==html){host.innerHTML=html;host.dataset.sig=html;}
  return endedIds;
 }
+// Статус награды берём напрямую из личного кабинета участника (eventRewards),
+// а не из вспомогательной функции: так кнопки «Аннулировать»/«Вернуть»/«Начислить»
+// всегда соответствуют реальному XP на счёте.
+function mergeAdminEventRewards(people,ledgerRows){
+ const byUser=new Map();
+ (ledgerRows||[]).forEach(row=>{const er=row?.state_json?.eventRewards;if(er&&typeof er==='object')byUser.set(row.user_id,er);});
+ return people.map(p=>{
+  const er=byUser.get(p.userId),entry=er&&p.eventId?er[p.eventId]:null;
+  if(entry&&typeof entry==='object'){
+   const status=entry.status;
+   return {...p,reward:Number(entry.amount??p.reward??0),rewarded:status==='awarded',rewardRevoked:status==='revoked'};
+  }
+  return p;
+ });
+}
+async function loadAdminEventParticipants(events){
+ const ids=(events||[]).map(e=>e.id).filter(Boolean);if(!ids.length)return {people:[]};
+ const pRes=await retryCloudQuery(signal=>supabaseClient.from('event_participants').select('id,event_id,user_id,answer,joined_at').in('event_id',ids).abortSignal(signal),'Загрузка участников',4500,1);
+ if(pRes.error)return {error:pRes.error};
+ const rows=pRes.data||[];
+ const userIds=[...new Set(rows.map(r=>r.user_id).filter(Boolean))];
+ let profiles=[],ledger=[];
+ if(userIds.length){
+  const [profRes,ledgerRes]=await Promise.all([
+   retryCloudQuery(signal=>supabaseClient.from('profiles').select('id,display_name').in('id',userIds).abortSignal(signal),'Загрузка участников',4500,1),
+   retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('user_id,state_json').in('user_id',userIds).abortSignal(signal),'Загрузка наград',4500,1)
+  ]);
+  if(!profRes.error)profiles=profRes.data||[];else console.warn('Admin participant profiles:',profRes.error.message);
+  if(!ledgerRes.error)ledger=ledgerRes.data||[];else console.warn('Admin reward ledger:',ledgerRes.error.message);
+ }
+ const nameById=new Map(profiles.map(p=>[p.id,p.display_name||'Участник']));
+ const people=rows.map(p=>({id:p.id,eventId:p.event_id,userId:p.user_id,name:nameById.get(p.user_id)||'Участник',answer:p.answer||'',joinedAt:p.joined_at,reward:0,rewarded:false,rewardRevoked:false}));
+ return {people:mergeAdminEventRewards(people,ledger)};
+}
+let adminEventsSilentBusy=false;
 async function renderCloudAdminEvents(host,options={}){
  if(!host)return;
  const silent=!!options.silent;
+ if(silent&&adminEventsSilentBusy)return;
  const loadToken=++adminEventsLoadToken,isCurrent=()=>loadToken===adminEventsLoadToken&&$("adminContent")===host&&document.querySelector('[data-admin="events"]')?.classList.contains("active");
  if(!supabaseClient||!authUser){if(!silent)host.innerHTML='<h2>Управление событиями</h2><div class="empty">События пока не загрузились. Попробуй ещё раз.</div>';return;}
  // Форма публикации создаётся один раз и не перетирается фоновыми обновлениями:
@@ -1192,27 +1265,38 @@ async function renderCloudAdminEvents(host,options={}){
   const note=host.querySelector('.admin-events-refresh-note');if(note)note.textContent='Загружаю события…';
   const list=host.querySelector('#adminEventsList');if(list)list.innerHTML='<div class="small muted">Загружаю события…</div>';
  }
- // 1. Сначала только список событий — он лёгкий и сразу появляется на экране.
- const eventResult=await retryCloudQuery(signal=>supabaseClient.from('events').select('id,created_by,title,description,question,reward_xp,ends_at,status,created_at').order('created_at',{ascending:false}).abortSignal(signal),'Загрузка событий',5000);
- if(!isCurrent())return;
- if(eventResult.error){
-  console.error('Admin events load:',eventResult.error);
-  if(!silent){const list=host.querySelector('#adminEventsList');if(list)list.innerHTML='<div class="empty">События пока не загрузились. Попробуй обновить ещё раз.</div><button class="btn secondary" type="button" onclick="renderAdmin(\'events\')">Обновить</button>';const note=host.querySelector('.admin-events-refresh-note');if(note)note.textContent='';}
-  return;
- }
- const events=eventResult.data||[];
- const expiredIds=events.filter(e=>e.status==='ended'||(e.ends_at&&new Date(e.ends_at).getTime()<=Date.now())).map(e=>e.id);
- if(expiredIds.length)events.forEach(e=>{if(expiredIds.includes(e.id))e.status='ended';});
- // Уже известные участники показываются сразу, без ожидания тяжёлого запроса.
- let people=adminEventParticipants||[];
- renderAdminEventsListOnly(events,people,'',true);
- adminEvents=events.map(e=>({...dbEventToApp(e),eventParticipants:people.filter(p=>p.eventId===e.id)}));
- // 2. Участники и награды догружаются фоном и обновляют только карточки списка.
- const q=await retryCloudQuery(signal=>supabaseClient.rpc('admin_event_participant_details',{p_event_ids:events.map(e=>e.id)}).abortSignal(signal),'Загрузка участников',4500,1);
- if(!isCurrent())return;
- if(q.error){console.warn('Admin participants load:',q.error);renderAdminEventsListOnly(events,people,'Участники обновятся чуть позже.',false);}
- else{people=(q.data||[]).map(p=>({id:p.id,eventId:p.event_id,userId:p.user_id,name:p.display_name||'Участник',answer:p.answer||'',joinedAt:p.joined_at,reward:Number(p.reward_amount||0),rewarded:p.reward_status==='awarded',rewardRevoked:p.reward_status==='revoked'}));adminEventParticipants=people;adminEvents=events.map(e=>({...dbEventToApp(e),eventParticipants:people.filter(p=>p.eventId===e.id)}));renderAdminEventsListOnly(events,people,'',false);}
- if(expiredIds.length){processExpiredEventRewards(expiredIds,authUser?.id).then(ok=>{if(ok&&isCurrent())scheduleSharedEventsRefresh(200);});}
+ if(silent)adminEventsSilentBusy=true;
+ try{
+  // 1. Сначала только список событий — он лёгкий и сразу появляется на экране.
+  const eventResult=await retryCloudQuery(signal=>supabaseClient.from('events').select('id,created_by,title,description,question,reward_xp,ends_at,status,created_at').order('created_at',{ascending:false}).abortSignal(signal),'Загрузка событий',5000);
+  if(!isCurrent())return;
+  if(eventResult.error){
+   console.error('Admin events load:',eventResult.error);
+   if(!silent){const list=host.querySelector('#adminEventsList');if(list)list.innerHTML='<div class="empty">События пока не загрузились. Попробуй обновить ещё раз.</div><button class="btn secondary" type="button" onclick="renderAdmin(\'events\')">Обновить</button>';const note=host.querySelector('.admin-events-refresh-note');if(note)note.textContent='';}
+   return;
+  }
+  const events=eventResult.data||[];
+  const expiredIds=events.filter(e=>e.status==='ended'||(e.ends_at&&new Date(e.ends_at).getTime()<=Date.now())).map(e=>e.id);
+  if(expiredIds.length)events.forEach(e=>{if(expiredIds.includes(e.id))e.status='ended';});
+  // Уже известные участники показываются сразу, без ожидания тяжёлого запроса.
+  let people=adminEventParticipants||[];
+  renderAdminEventsListOnly(events,people,'',false);
+  adminEvents=events.map(e=>({...dbEventToApp(e),eventParticipants:people.filter(p=>p.eventId===e.id)}));
+  // 2. Участники и их награды читаются напрямую и обновляют только карточки списка.
+  const res=await loadAdminEventParticipants(events);
+  if(!isCurrent())return;
+  if(res.error){
+   console.warn('Admin participants load:',res.error);
+   // Резервный путь — прежняя функция, если прямое чтение недоступно.
+   const q=await retryCloudQuery(signal=>supabaseClient.rpc('admin_event_participant_details',{p_event_ids:events.map(e=>e.id)}).abortSignal(signal),'Загрузка участников',4500,1);
+   if(!isCurrent())return;
+   if(q.error){console.warn('Admin participants fallback:',q.error);renderAdminEventsListOnly(events,people,'Участники обновятся чуть позже.',false);}
+   else{people=(q.data||[]).map(p=>({id:p.id,eventId:p.event_id,userId:p.user_id,name:p.display_name||'Участник',answer:p.answer||'',joinedAt:p.joined_at,reward:Number(p.reward_amount||0),rewarded:p.reward_status==='awarded',rewardRevoked:p.reward_status==='revoked'}));adminEventParticipants=people;adminEvents=events.map(e=>({...dbEventToApp(e),eventParticipants:people.filter(p=>p.eventId===e.id)}));renderAdminEventsListOnly(events,people,'',false);}
+  }else{
+   people=res.people;adminEventParticipants=people;adminEvents=events.map(e=>({...dbEventToApp(e),eventParticipants:people.filter(p=>p.eventId===e.id)}));renderAdminEventsListOnly(events,people,'',false);
+  }
+  if(expiredIds.length){processExpiredEventRewards(expiredIds,authUser?.id).then(ok=>{if(ok&&isCurrent())scheduleSharedEventsRefresh(200);});}
+ }finally{if(silent)adminEventsSilentBusy=false;}
 }
 // Обработка наград завершённых событий запускается не чаще одного раза для одного
 // набора событий: админка и пользовательский список не должны параллельно
@@ -1267,7 +1351,7 @@ async function setCloudEventReward(eventIndex,personIndex,action){
  }catch(error){console.error('Event reward:',error);notify('Не получилось изменить награду. Попробуй ещё раз.');}
  finally{eventRewardRequests.delete(requestKey);}
 }
-let sharedEventsRefreshPromise=null,sharedEventDetailsPromise=null;
+let sharedEventsRefreshPromise=null,sharedEventDetailsPromise=null,sharedEventsSignature='',sharedEventDetailsAt=0;
 let eventRewardTimer=null;
 function scheduleNextEventRewardCheck(){
  if(eventRewardTimer)clearTimeout(eventRewardTimer);
@@ -1306,18 +1390,49 @@ async function loadSharedEventDetails(accountId){
    renderEvents();
    return !q.error;
   }catch(error){console.warn('Event details:',error);return false;}
-  finally{sharedEventDetailsLoading=false;sharedEventDetailsPromise=null;renderEvents();}
+  finally{sharedEventDetailsLoading=false;sharedEventDetailsAt=Date.now();sharedEventDetailsPromise=null;renderEvents();}
  })();
  return sharedEventDetailsPromise;
 }
+// Если администратор начислил/аннулировал награду или изменил аккаунт, пока
+// пользователь на сайте, подтягиваем серверное состояние без перезагрузки страницы.
+// Работает только когда локальные изменения уже сохранены — ничего не затирает.
+let ownStateSyncBusy=false;
+async function syncOwnStateFromServer(force=false){
+ if(!supabaseClient||!authUser||!cloudReady||state.admin||ownStateSyncBusy)return false;
+ if(cloudSavePending||cloudSaveTimer||cloudSaveInFlight)return false;
+ const accountId=authUser.id;ownStateSyncBusy=true;
+ try{
+  const res=await supabaseClient.from('user_app_state').select('state_json,updated_at').eq('user_id',accountId).maybeSingle();
+  if(res.error||!res.data?.state_json||authUser?.id!==accountId||!cloudReady)return false;
+  if(cloudSavePending||cloudSaveTimer||cloudSaveInFlight)return false;
+  const remote=res.data.state_json;
+  const localRewards=JSON.stringify(state.eventRewards||{});
+  const remoteRewards=JSON.stringify(remote.eventRewards||{});
+  const localXP=Number(state.xp||0),remoteXP=Number(remote.xp||0);
+  if(localRewards===remoteRewards&&localXP===remoteXP&&!force)return false;
+  // Защита от эха собственной записи: применяем только реально отличающееся состояние.
+  if(localRewards===remoteRewards&&localXP===remoteXP)return false;
+  const keepEvents=state.events,keepParticipants=state.eventParticipants;
+  state={...freshState(),...remote};
+  normalizeLoadedState();stage2Data();
+  state.events=keepEvents;state.eventParticipants=keepParticipants;
+  try{localStorage.setItem('np03_user_'+accountId,JSON.stringify(persistedStateSnapshot()));}catch(e){}
+  renderStats();renderEvents();renderDiary();renderAnalytics();renderStage2Panel();
+  loadSharedEventDetails(accountId).catch(()=>{});
+  return true;
+ }catch(error){console.warn('Own state sync:',error);return false;}
+ finally{ownStateSyncBusy=false;}
+}
+setInterval(()=>{if(document.visibilityState==='visible'&&authUser&&supabaseClient&&!state.admin)syncOwnStateFromServer().catch(()=>{});},6000);
 async function refreshSharedEvents(showError=false,force=false){
  if(!supabaseClient||!authUser)return false;
  const accountId=authUser.id;
  if(sharedEventsRefreshPromise)return sharedEventsRefreshPromise;
  const now=Date.now();
- // Защита от шторма: Realtime и возврат во вкладку не запускают запрос чаще, чем раз в 2 секунды.
+ // Защита от шторма: частые сигналы не запускают запрос чаще, чем раз в 0,6 секунды.
  if(!force&&now<sharedEventsCooldownUntil)return false;
- sharedEventsCooldownUntil=now+2000;
+ sharedEventsCooldownUntil=now+600;
  sharedEventsRefreshPromise=(async()=>{
   sharedEventsLoadError='';
   // 1. Только общий список событий. Он применяется и рисуется сразу, как только пришёл.
@@ -1329,17 +1444,23 @@ async function refreshSharedEvents(showError=false,force=false){
    console.error('Shared events load:',eventResult.error);
    return false;
   }
-  sharedEventsLoadError='';sharedEventsLoadedOnce=true;
+  sharedEventsLoadError='';
   const data=eventResult.data||[];
   const expiredIds=data.filter(e=>e.status==='ended'||(e.ends_at&&new Date(e.ends_at).getTime()<=Date.now())).map(e=>e.id);
   if(expiredIds.length)data.forEach(e=>{if(expiredIds.includes(e.id))e.status='ended';});
   // Сохраняем уже известные счётчики/участие, чтобы карточки не мигали при обновлении.
   const oldById=new Map((state.events||[]).map(e=>[e.id,e]));
-  state.events=data.map(e=>{const prev=oldById.get(e.id);return {...dbEventToApp(e),...(prev&&prev.participantCount!=null?{participantCount:prev.participantCount}:{})};});
-  renderEvents();scheduleNextEventRewardCheck();saveSharedEventsCache(accountId);
+  const nextEvents=data.map(e=>{const prev=oldById.get(e.id);return {...dbEventToApp(e),...(prev&&prev.participantCount!=null?{participantCount:prev.participantCount}:{})};});
+  const sig=JSON.stringify(nextEvents.map(e=>[e.id,e.title,e.desc,e.date,e.question,e.xp,e.ended]));
+  const changed=!sharedEventsLoadedOnce||sig!==sharedEventsSignature;
+  sharedEventsSignature=sig;sharedEventsLoadedOnce=true;
+  state.events=nextEvents;
+  if(changed)renderEvents();
+  scheduleNextEventRewardCheck();saveSharedEventsCache(accountId);
   // 2. Участники и счётчики догружаются фоном и не задерживают список.
-  loadSharedEventDetails(accountId).catch(()=>{});
-  if(expiredIds.length){processExpiredEventRewards(expiredIds,accountId).then(ok=>{if(ok&&authUser?.id===accountId)scheduleSharedEventsRefresh(150);});}
+  // При неизменном списке обновляем их реже (раз в 10 секунд).
+  if(changed||Date.now()-sharedEventDetailsAt>10000)loadSharedEventDetails(accountId).catch(()=>{});
+  if(expiredIds.length){processExpiredEventRewards(expiredIds,accountId).then(ok=>{if(ok&&authUser?.id===accountId)scheduleSharedEventsRefresh(150,true);});}
   return true;
  })();
  try{return await sharedEventsRefreshPromise;}finally{sharedEventsRefreshPromise=null;}
@@ -1410,7 +1531,7 @@ function normalizeLoadedState(){state.admin=false;state.theme=state.profile?.the
  // Общие события всегда загружаются из таблицы events; кэш в user_app_state не источник истины.
  state.events=[];state.eventParticipants=[];state.diaryView=state.diaryView||"today";state.stepHistory=state.stepHistory||[];state.xpHistory=state.xpHistory||[];state.taskHistory=Array.isArray(state.taskHistory)?state.taskHistory:[];state.users=(state.users||[]).map(u=>({...u,modules:u.modules||{},email:u.email||"",comment:u.comment||""}));state.rewardedTasks=state.rewardedTasks||{};state.tasks=state.tasks||{walk:false,diary:false,habit:false};state.earned=state.earned||[];state.diary=state.diary||[];state.observations=state.observations||[];state.taskDefs=state.taskDefs||JSON.parse(JSON.stringify(DEFAULT_STATE.taskDefs));state.events.forEach(e=>e.xp=Math.max(0,Number(e.xp)||0));state.eventParticipants.forEach(p=>{if(p.reward!=null&&p.rewarded==null)p.rewarded=true;});const historyDates=state.taskHistory.map(x=>String(x.date||'')).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();const latestTaskDate=historyDates.at(-1)||'';const hasCheckedTasks=Object.values(state.tasks).some(Boolean);const storedTaskDay=String(state.taskDay||'');const legacyStale=hasCheckedTasks&&latestTaskDate&&latestTaskDate!==todayKey();if(storedTaskDay!==todayKey()||legacyStale){state.tasks={};state.taskDay=todayKey();}else state.taskDay=todayKey(); }
 async function activateAccount(user){
- const activationId=++accountActivationSeq;cloudReady=false;sharedEventsLoadError='';sharedParticipantsLoadError='';sharedEventsLoadedOnce=false;resetSharedEventsRealtime();
+ const activationId=++accountActivationSeq;cloudReady=false;sharedEventsLoadError='';sharedParticipantsLoadError='';sharedEventsLoadedOnce=false;sharedEventsSignature='';sharedEventDetailsAt=0;sharedEventDetailsPromise=null;resetSharedEventsRealtime();
  if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
  cloudSavePending=null;
  let loaded=null,profileRow=null,remoteStateLoaded=false,usedLocalCache=false;
