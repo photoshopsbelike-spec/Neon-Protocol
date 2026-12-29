@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEON PROTOCOL — V4.6 · быстрые события и единое расписание</title>
+<title>NEON PROTOCOL — V4.7 · стабильные награды, быстрая админка</title>
 <style>
 :root{--bg:#090d13;--panel:#111923;--panel2:#151f2b;--line:#263545;--text:#e7f0f7;--muted:#8293a4;--cyan:#42e8e0;--pink:#ff4fa3;--violet:#9d7bff;--green:#61e6a6;--danger:#ff647c;--glow:0 0 22px #42e8e022}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#15323c 0,transparent 34%),radial-gradient(ellipse at 0 30%,#20152b 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.45 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -350,7 +350,36 @@ header{
 .s2-schedule-body .s2-meal-state .s2-mark button{min-height:28px;padding:4px 8px;font-size:11px;white-space:nowrap}
 .s2-schedule-body .s2-schedule-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
 .s2-schedule-body .s2-schedule-foot .s2-mini-btn{min-height:34px;padding:6px 10px;font-size:12px}
-@media(max-width:400px){.s2-schedule-body .s2-meal-time{width:92px}.s2-schedule-body .s2-meal-state small{display:none}.s2-schedule-body .s2-meal-state .s2-mark button{padding:4px 7px;font-size:10px}}</style>
+@media(max-width:400px){.s2-schedule-body .s2-meal-time{width:92px}.s2-schedule-body .s2-meal-state small{display:none}.s2-schedule-body .s2-meal-state .s2-mark button{padding:4px 7px;font-size:10px}}/* V4.7: компактное расписание питания (одна строка = приём пищи + время + отметка) */
+#stage2Meals .s2-meal-row{display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap}
+#stage2Meals .s2-meal-name{flex:0 0 76px;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage2Meals .s2-meal-time{flex:0 0 84px;width:84px!important;min-width:0;min-height:32px;padding:4px 6px;font-size:13px;margin:0}
+#stage2Meals .s2-snack-del{flex:0 0 24px;width:24px;height:24px;min-height:24px;margin:0}
+#stage2Meals .s2-mark{display:flex;gap:5px;flex-wrap:nowrap;margin:0 0 0 2px;flex:0 0 auto;width:auto;justify-content:flex-start}
+#stage2Meals .s2-mark button{min-height:30px;padding:3px 9px;font-size:11px;white-space:nowrap;margin:0;flex:0 0 auto}
+#stage2Meals .s2-meal-state{margin-left:auto;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(max-width:420px){
+ #stage2Meals .s2-meal-row{gap:4px}
+ #stage2Meals .s2-meal-name{flex-basis:62px;font-size:12px}
+ #stage2Meals .s2-meal-time{flex-basis:74px;width:74px!important;padding:4px 4px;font-size:12px}
+ #stage2Meals .s2-snack-del{flex-basis:22px;width:22px;height:22px;min-height:22px}
+ #stage2Meals .s2-mark{gap:4px;margin-left:0}
+ #stage2Meals .s2-mark button{padding:3px 6px;font-size:10px;min-height:28px}
+ #stage2Meals .s2-meal-state{display:none}
+}
+/* V4.7: сортировка списка пользователей и аккуратные отметки прогулок в админке */
+.admin-users-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.admin-users-toolbar label{font-size:12px;color:var(--muted)}
+.admin-users-toolbar .field{width:auto;max-width:100%;min-height:36px;padding:6px 10px;font-size:13px}
+.admin-users-toolbar .btn{min-height:36px;padding:6px 12px;font-size:13px}
+.admin-walk-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.admin-walk-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.admin-walk-row b{font-size:13px}
+.admin-walk-status{justify-self:end;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.admin-walk-row.is-done .admin-walk-status{border-color:var(--cyan);color:var(--cyan)}
+.admin-walk-row.is-missed .admin-walk-status{border-color:var(--danger);color:var(--danger)}
+.admin-walk-row small{grid-column:1/-1;font-size:11px;color:var(--muted)}
+</style>
 </head>
 <body>
 <div class="registration-screen hidden" id="registrationScreen">
@@ -455,7 +484,7 @@ header{
 
 <section class="page hidden" id="achievements"><div class="panel"><div class="eyebrow">Коллекция наград</div><h2>Достижения</h2><p class="muted small">Полученные достижения подсвечены. Остальные можно посмотреть отдельно.</p><div class="sectionhead" style="margin-top:18px"><h3>Получено</h3><span class="small muted" id="earnedCount">0 открыто</span></div><div id="earnedGrid" class="achievement-grid"></div><button class="textlink" onclick="openModal('lockedModal')">Другие достижения →</button></div></section>
 
-<section class="page" id="analytics"><div class="grid two-col"><div class="panel"><div class="eyebrow">Сводка</div><h2>Аналитика</h2><p class="muted small">Наблюдения за активностью и использованием системы. Без оценок и штрафов.</p><div class="inputrow"><select class="field" id="analyticsPeriod" onchange="renderAnalytics()"><option value="day">Сегодня</option><option value="week">7 дней</option><option value="month">28 дней</option><option value="all">За всё время</option></select></div><div class="stats" style="margin-top:12px"><div class="stat"><strong id="anSteps">—</strong><span id="anStepsLabel">ШАГИ СЕГОДНЯ</span></div><div class="stat"><strong id="anXP">0</strong><span>ПОЛУЧЕНО XP</span></div><div class="stat"><strong id="anDiary">0</strong><span>ЗАПИСИ В ДНЕВНИКЕ</span></div><div class="stat"><strong id="anDays">0</strong><span>ДНЕЙ С ДАННЫМИ</span></div><div class="stat"><strong id="anTasks">0</strong><span>ВЫПОЛНЕНО ОТМЕТОК</span></div><div class="stat"><strong id="anAvg">—</strong><span>СРЕДНЕЕ ШАГОВ</span></div><div class="stat"><strong id="anMealCompliance">—</strong><span>РАСПИСАНИЕ ПИТАНИЯ</span></div><div class="stat"><strong id="anWalkCompliance">—</strong><span>ПРОГУЛКИ</span></div></div><div id="analyticsChart" class="analytics-chart" style="margin-top:18px"></div></div><div class="panel"><div class="eyebrow">Личные заметки</div><h2>Наблюдения</h2><p class="muted small">Можно фиксировать изменения самочувствия, удобства расписания или активности — только если это полезно тебе.</p><textarea class="field" id="analyticsNotes" style="width:100%;min-height:115px" placeholder="Что заметил(а) за последнее время?"></textarea><button class="btn" onclick="saveNotes()">Сохранить наблюдение</button><div id="notesSaved" class="small muted" style="margin-top:8px"></div><div id="savedNote" class="admin-subpanel hidden"></div></div></div></section>
+<section class="page" id="analytics"><div class="grid two-col"><div class="panel"><div class="eyebrow">Сводка</div><h2>Аналитика</h2><p class="muted small">Наблюдения за активностью и использованием системы. Без оценок и штрафов.</p><div class="inputrow"><select class="field" id="analyticsPeriod" onchange="renderAnalytics()"><option value="day">Сегодня</option><option value="week">7 дней</option><option value="month">28 дней</option><option value="all">За всё время</option></select></div><div class="stats" style="margin-top:12px"><div class="stat"><strong id="anSteps">—</strong><span id="anStepsLabel">ШАГИ СЕГОДНЯ</span></div><div class="stat"><strong id="anXP">0</strong><span>ПОЛУЧЕНО XP</span></div><div class="stat"><strong id="anDiary">0</strong><span>ЗАПИСИ В ДНЕВНИКЕ</span></div><div class="stat"><strong id="anDays">0</strong><span>ДНЕЙ С ДАННЫМИ</span></div><div class="stat"><strong id="anTasks">0</strong><span>ВЫПОЛНЕНО ОТМЕТОК</span></div><div class="stat"><strong id="anAvg">—</strong><span>СРЕДНЕЕ ШАГОВ</span></div><div class="stat"><strong id="anMealCompliance">—</strong><span>РАСПИСАНИЕ ПИТАНИЯ</span></div><div class="stat"><strong id="anWalkCompliance">—</strong><span>ПРОГУЛКИ: ВЫПОЛНЕНО ИЗ ПЛАНА</span></div></div><div id="analyticsChart" class="analytics-chart" style="margin-top:18px"></div></div><div class="panel"><div class="eyebrow">Личные заметки</div><h2>Наблюдения</h2><p class="muted small">Можно фиксировать изменения самочувствия, удобства расписания или активности — только если это полезно тебе.</p><textarea class="field" id="analyticsNotes" style="width:100%;min-height:115px" placeholder="Что заметил(а) за последнее время?"></textarea><button class="btn" onclick="saveNotes()">Сохранить наблюдение</button><div id="notesSaved" class="small muted" style="margin-top:8px"></div><div id="savedNote" class="admin-subpanel hidden"></div></div></div></section>
 <section class="page" id="events"><div class="panel"><div class="eyebrow">Общие активности</div><h2>События</h2><div id="eventsList"></div></div></section>
 
 <section class="page" id="admin"><div class="sectionhead"><div><div class="eyebrow">Системный доступ</div><h2>Панель администратора</h2></div><button class="btn secondary" onclick="switchPage('home')">Выйти из админки</button></div>
@@ -497,14 +526,37 @@ function persistedStateSnapshot(){
  delete snapshot.events;
  delete snapshot.eventParticipants;
  delete snapshot.sharedEventsLoadError;
+ delete snapshot.admin;
  return snapshot;
 }
-let cloudSavePending=null,cloudSaveInFlight=null;
+// Стабильное представление JSON (ключи по алфавиту): нужно, чтобы сравнивать
+// локальное состояние с серверным без ложных срабатываний из-за порядка ключей.
+function stableJson(value){
+ if(value===null||typeof value!=='object')return JSON.stringify(value===undefined?null:value);
+ if(Array.isArray(value))return '['+value.map(stableJson).join(',')+']';
+ return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+stableJson(value[k])).join(',')+'}';
+}
+let cloudSavePending=null,cloudSaveInFlight=null,ownStateBaseJson='',ownStateSaveFailed=false,cloudSaveSeq=0;
 function sendCloudSave(pending){
  if(!pending||!supabaseClient)return Promise.resolve();
- const promise=retryCloudQuery(signal=>supabaseClient.from("user_app_state").upsert({user_id:pending.userId,state_json:pending.snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"}).abortSignal(signal),'Сохранение результата',5000)
-  .then(result=>{if(result.error)console.error("Supabase save:",result.error.message);})
-  .catch(e=>console.error("Supabase save:",e))
+ // Сохранения идут строго по очереди: иначе старый ответ мог бы перезаписать новый.
+ const seq=++cloudSaveSeq,previous=cloudSaveInFlight;
+ const retryLater=()=>{
+  if(pending.userId!==authUser?.id)return;
+  ownStateSaveFailed=true;
+  setTimeout(()=>{
+   if(seq!==cloudSaveSeq||authUser?.id!==pending.userId||!supabaseClient||!ownStateSaveFailed)return;
+   if(cloudSaveTimer||cloudSavePending||cloudSaveInFlight)return;
+   sendCloudSave(pending);
+  },4000);
+ };
+ const promise=(previous?previous.catch(()=>{}):Promise.resolve())
+  .then(()=>retryCloudQuery(signal=>supabaseClient.from("user_app_state").upsert({user_id:pending.userId,state_json:pending.snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"}).abortSignal(signal),'Сохранение результата',5000))
+  .then(result=>{
+   if(result.error){console.error("Supabase save:",result.error.message);retryLater();return;}
+   if(pending.userId===authUser?.id){ownStateBaseJson=stableJson(pending.snapshot);ownStateSaveFailed=false;}
+  })
+  .catch(e=>{console.error("Supabase save:",e);retryLater();})
   .finally(()=>{if(cloudSaveInFlight===promise)cloudSaveInFlight=null;});
  cloudSaveInFlight=promise;return promise;
 }
@@ -561,20 +613,24 @@ function award(id){/* Модуль достижений временно отк�
  function stage2Data(){
   if(!state.stage2||typeof state.stage2!=='object')state.stage2={};
   const d=state.stage2;
-  if(Number(state.stage||1)>=2&&!state.stage2StartedAt){const control=state.stageControl||{},registered=control.registrationAt||state.profile?.registeredAt;let start=null;if(control.mode==='auto'&&registered){const t=new Date(registered);if(!Number.isNaN(t.getTime())){t.setDate(t.getDate()+7);start=t;}}state.stage2StartedAt=(start||new Date()).toISOString();save();}
+  if(stage2Stage()>=2&&!state.stage2StartedAt){const control=state.stageControl||{},registered=control.registrationAt||state.profile?.registeredAt;let start=null;if(control.mode==='auto'&&registered){const t=new Date(registered);if(!Number.isNaN(t.getTime())){t.setDate(t.getDate()+7);start=t;}}state.stage2StartedAt=(start||new Date()).toISOString();save();}
   d.mealSchedule=d.mealSchedule||{breakfast:'08:00',lunch:'13:00',dinner:'19:00',snacks:[]};
   if(!Array.isArray(d.mealSchedule.snacks)){d.mealSchedule.snacks=d.mealSchedule.snack?[d.mealSchedule.snack]:[];delete d.mealSchedule.snack;}
   d.mealSchedule.snacks=d.mealSchedule.snacks.filter(Boolean).slice(0,8);
   d.walkPlan=d.walkPlan||{days:[],time:'17:00',duration:25};
-  d.walkPlan.days=[...new Set((d.walkPlan.days||[]).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].slice(0,4);
+  d.walkPlan.days=[...new Set((d.walkPlan.days||[]).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].slice(0,stage2WalkDayLimit());
   d.mealLog=Array.isArray(d.mealLog)?d.mealLog:[];d.mealLog.forEach(v=>{if(v.meal==='snack')v.meal='snack_0';});d.walkLog=Array.isArray(d.walkLog)?d.walkLog:[];d.remindersSent=d.remindersSent||{};
   d.hydration=d.hydration||{enabled:false,time:'14:00'};d.walkReminder=d.walkReminder||{enabled:true,time:'09:00'};
   // Remove the old fake diary entry: schedule is a setting, not a meal or diary record.
   if(Array.isArray(state.diary)){const before=state.diary.length;state.diary=state.diary.filter(v=>v?.id!=='np-stage2-meal-schedule'&&v?.category!=='Расписание');if(state.diary.length!==before)save();}
   return d;
  }
+ function stage2Stage(){return effectiveAccountStage(state,state.registrationAt||state.profile?.registeredAt||state.profile?.created_at);}
+ function stage2WalkDayLimit(){return stage2Stage()>=3?7:4;}
  function renderStage2Panel(){
-  const visible=!state.admin&&Number(state.stage||1)>=2;
+  // Личный кабинет администратора устроен так же, как у всех: расписание питания
+  // и активности не зависят от открытой админ-панели.
+  const visible=stage2Stage()>=2;
   const meals=$('stage2Meals'),activity=$('stage2Activity');
   if(meals)meals.classList.toggle('hidden',!visible);if(activity)activity.classList.toggle('hidden',!visible);
   if(!visible)return;
@@ -590,7 +646,7 @@ function award(id){/* Модуль достижений временно отк�
     ?`<input class="field s2-meal-time" type="time" data-s2-snack="${idx}" value="${esc(time||'')}" aria-label="Время: ${label}" onchange="updateStage2Snack(${idx},this.value)">`
     :`<input class="field s2-meal-time" type="time" id="s2${key[0].toUpperCase()+key.slice(1)}" value="${esc(time||'')}" aria-label="Время: ${label}" onchange="updateStage2MealTime('${key}',this.value)">`;
    const del=isSnack?`<button type="button" class="s2-snack-del" title="Удалить перекус" aria-label="Удалить перекус ${idx+1}" onclick="removeStage2Snack(${idx})">×</button>`:'';
-   return `<div class="s2-meal-row${isSnack?' is-snack':''}"><div class="s2-meal-main"><b>${label}</b>${timeInput}${del}</div><div class="s2-meal-state"><small>${status}</small><div class="s2-mark"><button type="button" class="${logRow?.done===true?'active':''}" onclick="setStage2Meal('${key}',true)">Выполнено</button><button type="button" class="${logRow?.done===false?'active':''}" onclick="setStage2Meal('${key}',false)">Не выполнено</button></div></div></div>`;
+   return `<div class="s2-meal-row${isSnack?' is-snack':''}"><b class="s2-meal-name">${label}</b>${timeInput}${del}<div class="s2-mark"><button type="button" class="${logRow?.done===true?'active':''}" onclick="setStage2Meal('${key}',true)">Выполнено</button><button type="button" class="${logRow?.done===false?'active':''}" onclick="setStage2Meal('${key}',false)">Не выполнено</button></div><small class="s2-meal-state">${status}</small></div>`;
   }).join('');
   if($('s2WalkTime'))$('s2WalkTime').value=w.time||'17:00';if($('s2WalkDuration'))$('s2WalkDuration').value=Number(w.duration||25);
   document.querySelectorAll('#s2WalkDays input').forEach(el=>el.checked=(w.days||[]).includes(Number(el.value)));
@@ -605,8 +661,8 @@ function award(id){/* Модуль достижений временно отк�
  function addStage2Snack(){const d=stage2Data();if(d.mealSchedule.snacks.length>=8){notify('Можно добавить не больше восьми перекусов.');return;}d.mealSchedule.snacks.push('16:00');save();renderStage2Panel();requestAnimationFrame(()=>{const field=document.querySelector('[data-s2-snack="'+(d.mealSchedule.snacks.length-1)+'"]');if(field){field.focus();field.scrollIntoView({block:'nearest'});}});}
  function removeStage2Snack(i){const d=stage2Data();d.mealSchedule.snacks.splice(i,1);d.mealLog=d.mealLog.filter(v=>{const m=/^snack_(\d+)$/.exec(String(v.meal||''));if(!m)return true;const idx=Number(m[1]);if(idx===i)return false;if(idx>i)v.meal='snack_'+(idx-1);return true;});save();renderStage2Panel();renderDiary();}
  function saveStage2MealSettings(){const d=stage2Data();['breakfast','lunch','dinner'].forEach(k=>{const el=$('s2'+k[0].toUpperCase()+k.slice(1));if(el)d.mealSchedule[k]=el.value||'';});const snacks=[...document.querySelectorAll('[data-s2-snack]')].map(el=>el.value||'').filter(Boolean);if(snacks.length)d.mealSchedule.snacks=snacks;save();renderStage2Panel();renderDiary();notify('Расписание питания сохранено.');}
- function validateStage2WalkDays(el){const checked=[...document.querySelectorAll('#s2WalkDays input:checked')];if(checked.length>4){el.checked=false;notify('Четыре дня в неделю — уже достаточно для начала. Выбери не больше четырёх.');}}
- function saveStage2WalkSettings(){const d=stage2Data(),days=[...document.querySelectorAll('#s2WalkDays input:checked')].map(el=>Number(el.value));if(days.length>4){notify('Выбери не больше четырёх дней прогулок в неделю.');return;}d.walkPlan={days,time:$('s2WalkTime').value||'17:00',duration:Math.max(5,Math.min(180,Number($('s2WalkDuration').value)||25))};save();renderStage2Panel();notify('План прогулок сохранён.');}
+ function validateStage2WalkDays(el){const checked=[...document.querySelectorAll('#s2WalkDays input:checked')],limit=stage2WalkDayLimit();if(checked.length>limit){el.checked=false;notify(limit===4?'Четыре дня в неделю — уже достаточно для начала. Выбери не больше четырёх.':'На этом этапе можно выбрать до семи дней — по одному на каждый день недели.');}}
+ function saveStage2WalkSettings(){const d=stage2Data(),days=[...document.querySelectorAll('#s2WalkDays input:checked')].map(el=>Number(el.value)),limit=stage2WalkDayLimit();if(days.length>limit){notify(limit===4?'Выбери не больше четырёх дней прогулок в неделю.':'Выбери не больше семи дней — по одному на каждый день недели.');return;}d.walkPlan={days,time:$('s2WalkTime').value||'17:00',duration:Math.max(5,Math.min(180,Number($('s2WalkDuration').value)||25))};save();renderStage2Panel();notify('План прогулок сохранён.');}
  function saveStage2Reminders(){const d=stage2Data();d.hydration={enabled:$('s2HydrationOn').checked,time:$('s2HydrationTime').value||'14:00'};d.walkReminder={enabled:$('s2WalkReminderOn').checked,time:$('s2WalkReminderTime').value||'09:00'};save();notify('Настройки напоминаний сохранены.');}
  function saveStage2Hydration(){saveStage2Reminders();}
  function setStage2Meal(meal,done){const d=stage2Data(),date=todayKey();let row=d.mealLog.find(v=>v.date===date&&v.meal===meal);if(!row){row={date,meal,done};d.mealLog.push(row);}else row.done=done;save();renderStage2Panel();}
@@ -616,7 +672,7 @@ function award(id){/* Модуль достижений временно отк�
  function rescheduleStage2Walk(next){const input=$('s2WalkRescheduleDate');if(!next)return;const d=stage2Data(),date=todayKey(),parsed=new Date(next+'T12:00:00');if(Number.isNaN(parsed.getTime())||next<=date){notify('Выбери дату не раньше завтрашнего дня.');if(input)input.value='';return;}const newTime=prompt('Выбери новое время прогулки (ЧЧ:ММ):',''+(d.walkPlan.time||'17:00'));if(newTime===null){if(input)input.value='';return;}if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(newTime)){notify('Укажи время в формате ЧЧ:ММ.');if(input)input.value='';return;}let original=d.walkLog.find(v=>v.date===date);if(!original){original={date};d.walkLog.push(original);}original.done=false;original.status='missed';original.reason='rescheduled';original.rescheduledTo=next;original.rescheduledTime=newTime;original.duration=0;d.walkLog=d.walkLog.filter(v=>v===original||v.date!==date);save();renderStage2Panel();renderAnalytics();notify('Готово: исходная прогулка автоматически отмечена «Не была». Новая дата и время: '+parsed.toLocaleDateString('ru-RU')+' в '+newTime+'.');}
  function requestStage2Notifications(){if(!('Notification'in window)){notify('Этот браузер не поддерживает системные уведомления.');return;}Notification.requestPermission().then(result=>notify(result==='granted'?'Системные уведомления разрешены.':'Разрешение на уведомления не получено.'));}
 function sendStage2Notice(message){notify(message);if('Notification'in window&&Notification.permission==='granted'){try{new Notification('NEON PROTOCOL',{body:message,tag:'np-stage2-'+todayKey()+'-'+message.slice(0,18)});}catch(e){console.warn('Browser notification:',e);}}}
-function checkStage2Reminders(){if(state.admin||Number(state.stage||1)<2)return;const d=stage2Data(),now=new Date(),today=todayKey(),tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),tomorrowKey=tomorrow.getFullYear()+'-'+String(tomorrow.getMonth()+1).padStart(2,'0')+'-'+String(tomorrow.getDate()).padStart(2,'0'),days=d.walkPlan.days||[],clock=now.toTimeString().slice(0,5),walkOn=d.walkReminder?.enabled!==false,walkTime=d.walkReminder?.time||'09:00';if(walkOn&&clock===walkTime&&(days.includes(now.getDay())||d.walkLog.some(v=>v.rescheduledTo===today))&&!d.remindersSent['walk-'+today]){d.remindersSent['walk-'+today]=true;sendStage2Notice('Сегодня по расписанию прогулка.');save();}if(walkOn&&clock===walkTime&&(days.includes(tomorrow.getDay())||d.walkLog.some(v=>v.rescheduledTo===tomorrowKey))&&!d.remindersSent['walk-'+tomorrowKey]){d.remindersSent['walk-'+tomorrowKey]=true;sendStage2Notice('Напоминание: завтра запланирована прогулка.');save();}if(d.hydration.enabled&&d.hydration.time===clock&&!d.remindersSent['water-'+today]){d.remindersSent['water-'+today]=true;sendStage2Notice('Напоминание: время попить воды.');save();}}
+function checkStage2Reminders(){if(state.admin||stage2Stage()<2)return;const d=stage2Data(),now=new Date(),today=todayKey(),tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),tomorrowKey=tomorrow.getFullYear()+'-'+String(tomorrow.getMonth()+1).padStart(2,'0')+'-'+String(tomorrow.getDate()).padStart(2,'0'),days=d.walkPlan.days||[],clock=now.toTimeString().slice(0,5),walkOn=d.walkReminder?.enabled!==false,walkTime=d.walkReminder?.time||'09:00';if(walkOn&&clock===walkTime&&(days.includes(now.getDay())||d.walkLog.some(v=>v.rescheduledTo===today))&&!d.remindersSent['walk-'+today]){d.remindersSent['walk-'+today]=true;sendStage2Notice('Сегодня по расписанию прогулка.');save();}if(walkOn&&clock===walkTime&&(days.includes(tomorrow.getDay())||d.walkLog.some(v=>v.rescheduledTo===tomorrowKey))&&!d.remindersSent['walk-'+tomorrowKey]){d.remindersSent['walk-'+tomorrowKey]=true;sendStage2Notice('Напоминание: завтра запланирована прогулка.');save();}if(d.hydration.enabled&&d.hydration.time===clock&&!d.remindersSent['water-'+today]){d.remindersSent['water-'+today]=true;sendStage2Notice('Напоминание: время попить воды.');save();}}
 function switchCloudUserTab(userId,name,tab){activeCloudUserTab=tab;adminUserEditing=false;const record=cloudAdminUsers.get(userId);if(!record||record.summaryOnly){viewCloudUser(userId,name,tab);return;}renderCloudUserView(userId,name,tab);}
 function renderTaskList(){let host=$("taskList");if(!host)return;host.innerHTML=state.taskDefs.map(t=>`<label class="task ${state.tasks[t.key]?'done':''}"><input type="checkbox" data-task="${esc(t.key)}" ${state.tasks[t.key]?'checked':''} onchange="toggleTask('${esc(t.key)}',this.checked)"><span class="tasktext">${esc(t.label)}</span><span class="xp-pill">+${Number(t.xp)||0} XP</span></label>`).join("")}
 function addAdminTask(){let label=prompt("Название новой задачи:");if(label===null||!label.trim())return;let raw=prompt("Сколько XP пользователь получит за выполнение?","50");if(raw===null)return;let reward=Number(raw);if(!Number.isInteger(reward)||reward<1||reward>100000){notify("Укажи целое количество XP от 1 до 100000.");return}let key="custom_"+Date.now();state.taskDefs.push({key,label:label.trim(),xp:reward});state.tasks[key]=false;logAction("Задача","Добавлена: "+label.trim()+" · награда "+reward+" XP");save();renderStats();viewUser(0,'home');notify("Задача добавлена: +"+reward+" XP за выполнение.")}
@@ -661,7 +717,7 @@ async function logoutAccount(){
   try{const {error}=await supabaseClient.from("user_app_state").upsert({user_id:oldUser.id,state_json:persistedStateSnapshot(),updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)console.error("Supabase final save:",error.message);}
   catch(e){console.error("Supabase final save:",e);}
  }
- cloudReady=false;authUser=null;sharedEventsLoadedOnce=false;resetSharedEventsRealtime();
+ cloudReady=false;authUser=null;ownStateBaseJson='';ownStateSaveFailed=false;sharedEventsLoadedOnce=false;resetSharedEventsRealtime();
  if(supabaseClient){
   const {error}=await supabaseClient.auth.signOut({scope:"local"});
   if(error)console.error("Supabase sign out:",error.message);
@@ -743,7 +799,7 @@ function renderEvents(){
   const draftAnswers={};list.querySelectorAll('.event-answer-wrap input').forEach(inp=>{if(inp.id&&inp.value)draftAnswers[inp.id]=inp.value;});
   const activeEl=document.activeElement,activeId=activeEl&&list.contains(activeEl)?activeEl.id:'';
   const selStart=activeEl&&typeof activeEl.selectionStart==='number'?activeEl.selectionStart:null,selEnd=activeEl&&typeof activeEl.selectionEnd==='number'?activeEl.selectionEnd:null;
-  const loadWarning=stale?`<div class="admin-note"><b>События пока не загрузились</b><div class="small muted" style="margin-top:5px">Проверяю список ещё раз…</div><button class="textlink" type="button" onclick="refreshSharedEvents(true,true)">Обновить</button></div>`:"";
+  const loadWarning=stale?`<div class="admin-note"><b>События пока не загрузились</b><div class="small muted" style="margin-top:5px">Проверяю список ещё раз…</div><button class="btn secondary s2-mini-btn" type="button" onclick="refreshSharedEvents(true,true)">↻ Обновить</button></div>`:"";
   const detailsNote=!stale&&sharedEventDetailsLoading?'<div class="small muted" style="margin-top:10px">Уточняю участников…</div>':"";
   const staleLabel=stale&&current.length?'<div class="small muted" style="margin-top:10px">Показан последний загруженный список</div>':"";
   const emptyText=stale?'<div class="empty">События пока не загрузились. Нажми «Обновить» выше.</div>':'<div class="empty">Пока событий нет. Новое событие появится здесь после публикации администратором.</div>';
@@ -758,9 +814,10 @@ function renderEvents(){
     : person?.rewarded
      ? `<span class="event-reward">✓ +${Number(person.reward||0)} XP начислено</span>`
      : joined?(ended?'<span class="small muted">Награда пока не начислена.</span>':'<span class="small muted">Награда будет начислена после завершения события.</span>'):'';
+   const leaveButton=joined&&!ended?`<button class="btn secondary" type="button" onclick="leaveEvent(${i})">Отменить участие</button>`:'';
    const action=ended
     ? `<button class="btn secondary" type="button" disabled>Событие завершено</button>${rewardStatus}`
-    : (joined?'<button class="btn joined" type="button" disabled>✓ Вы участвуете</button>':`<button class="btn" type="button" onclick="joinEvent(${i})">Участвую</button>`)+rewardStatus;
+    : (joined?`<button class="btn joined" type="button" disabled>✓ Вы участвуете</button>${leaveButton}`:`<button class="btn" type="button" onclick="joinEvent(${i})">Участвую</button>`)+rewardStatus;
    return `<article class="eventcard ${ended?'event-ended':''}" style="margin-top:12px"><div class="event-main"><strong class="event-title">${esc(e.title)}</strong><div class="event-description">${esc(e.desc||"")}</div><div class="event-meta">${e.date?`<span class="event-date">До ${esc(e.date)}</span>`:'<span class="small muted">Без срока</span>'}<span class="event-reward">+${Number(e.xp||0)} XP после завершения</span><span class="small muted">Участников: ${count}</span></div>${answerField}${answerView}<div class="event-actions">${action}</div></div><span class="event-status">${ended?'ЗАВЕРШЕНО':'ОТКРЫТО'}</span></article>`;
   }).join("")+staleLabel:emptyText);
   Object.entries(draftAnswers).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&el.tagName==='INPUT'&&!el.value)el.value=v;});
@@ -769,7 +826,7 @@ function renderEvents(){
 }
 // Устаревшая локальная реализация joinEvent() удалена: участие в общих событиях
 // всегда записывается в Supabase (event_participants) актуальной функцией ниже.
-function renderAnalytics(){if(!$('anXP'))return;let period=$("analyticsPeriod")?.value||"day",days=period==="day"?1:period==="week"?7:period==="month"?28:99999,cut=new Date();cut.setDate(cut.getDate()-days+1);let cutoff=cut.getFullYear()+"-"+String(cut.getMonth()+1).padStart(2,"0")+"-"+String(cut.getDate()).padStart(2,"0"),today=todayKey(),key=d=>d>=cutoff&&d<=today;let steps=(state.stepHistory||[]).filter(x=>key(x.date)),diary=(state.diary||[]).filter(x=>key(x.date||todayKey())),xp=(state.xpHistory||[]).filter(x=>key(x.date)).reduce((a,x)=>a+Number(x.delta||0),0),taskMap={};(state.taskHistory||[]).filter(x=>key(x.date)).forEach(x=>taskMap[x.date+"|"+x.key]=x.done);let tasks=Object.values(taskMap).filter(Boolean).length;let totalSteps=steps.reduce((a,x)=>a+Number(x.steps||0),0),avg=steps.length?Math.round(totalSteps/steps.length):null;const stage2Visible=Number(state.stage||1)>=2,s2=stage2Data(),stage2Start=String(state.stage2StartedAt||today).slice(0,10),rangeStart=stage2Start>cutoff?stage2Start:cutoff,mealSlots=[s2.mealSchedule.breakfast,s2.mealSchedule.lunch,s2.mealSchedule.dinner,...(s2.mealSchedule.snacks||[])].filter(Boolean).length,mealRows=s2.mealLog.filter(v=>v.date>=rangeStart&&v.date<=today),mealDoneKeys=new Set(mealRows.filter(v=>v.done===true).map(v=>v.date+'|'+v.meal)),activeDays=[];for(let dt=new Date(rangeStart+'T12:00:00');dt<=new Date(today+'T12:00:00');dt.setDate(dt.getDate()+1))activeDays.push(new Date(dt));const mealExpected=activeDays.length*mealSlots,mealDone=mealDoneKeys.size,walkDays=new Set((s2.walkPlan.days||[]).map(Number)),walkExpected=new Set(),walkDoneSet=new Set(),walkRows=s2.walkLog.filter(v=>v.date>=rangeStart&&v.date<=today);activeDays.forEach(dt=>{const keyDate=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');if(walkDays.has(dt.getDay()))walkExpected.add(keyDate);});walkRows.forEach(v=>{if(v.status==='rescheduled'){walkExpected.add(v.date);if(v.rescheduledTo&&v.rescheduledTo>=rangeStart&&v.rescheduledTo<=today)walkExpected.add(v.rescheduledTo);}else{if(v.rescheduledTo&&v.rescheduledTo>=rangeStart&&v.rescheduledTo<=today)walkExpected.add(v.rescheduledTo);if(v.done===true||v.status==='done'){walkExpected.add(v.date);walkDoneSet.add(v.date);}}});const walkDone=walkDoneSet.size;const mealStat=$("anMealCompliance")?.closest(".stat"),walkStat=$("anWalkCompliance")?.closest(".stat");if(mealStat){mealStat.hidden=!stage2Visible;mealStat.style.display=stage2Visible?"":"none";}if(walkStat){walkStat.hidden=!stage2Visible;walkStat.style.display=stage2Visible?"":"none";}$("anMealCompliance").textContent=stage2Visible?(mealExpected?Math.round(mealDone/mealExpected*100)+"%":"—"):"—";$("anWalkCompliance").textContent=stage2Visible?(walkExpected.size?Math.round(walkDone/walkExpected.size*100)+"%":"—"):"—";$("anSteps").textContent=steps.length?totalSteps.toLocaleString("ru-RU"):"—";$("anStepsLabel").textContent=period==="day"?"ШАГИ СЕГОДНЯ":"ШАГИ ЗА ПЕРИОД";$("anXP").textContent=xp.toLocaleString("ru-RU");$("anDiary").textContent=diary.length;$("anDays").textContent=new Set([...steps.map(x=>x.date),...diary.map(x=>x.date||todayKey())]).size;$("anTasks").textContent=tasks;$("anAvg").textContent=avg===null?"—":avg.toLocaleString("ru-RU");let chart=$("analyticsChart");let chartRows=steps.slice().sort((a,b)=>a.date.localeCompare(b.date));let max=Math.max(1,...chartRows.map(x=>Number(x.steps||0)));chart.innerHTML=chartRows.length?'<div class="eyebrow">ИЗМЕНЕНИЕ ШАГОВ ПО ДНЯМ</div>'+chartRows.map(x=>`<div class="barrow"><span>${esc(x.date.slice(5))}</span><div class="bartrack"><i style="width:${Math.max(1,Number(x.steps||0)/max*100)}%"></i></div><b>${Number(x.steps).toLocaleString("ru-RU")}</b></div>`).join(""):'<div class="empty">За выбранный период пока нет данных о шагах. Новые записи появятся здесь.</div>';let cats={};diary.forEach(x=>cats[x.category||"Без категории"]=(cats[x.category||"Без категории"]||0)+1);chart.innerHTML+=`<div class="admin-subpanel"><b>Записи по категориям</b><div class="small muted" style="margin-top:8px">${Object.keys(cats).length?Object.entries(cats).map(([k,v])=>esc(k)+": "+v).join(" · "):"За выбранный период записей нет."}</div></div><div class="admin-subpanel"><b>Опыт за всё время</b><div class="small muted" style="margin-top:8px">${state.xp} XP</div></div>`;if($("analyticsNotes")&&document.activeElement!==$("analyticsNotes"))$("analyticsNotes").value="";renderObservations()}
+function renderAnalytics(){if(!$('anXP'))return;let period=$("analyticsPeriod")?.value||"day",days=period==="day"?1:period==="week"?7:period==="month"?28:99999,cut=new Date();cut.setDate(cut.getDate()-days+1);let cutoff=cut.getFullYear()+"-"+String(cut.getMonth()+1).padStart(2,"0")+"-"+String(cut.getDate()).padStart(2,"0"),today=todayKey(),key=d=>d>=cutoff&&d<=today;let steps=(state.stepHistory||[]).filter(x=>key(x.date)),diary=(state.diary||[]).filter(x=>key(x.date||todayKey())),xp=(state.xpHistory||[]).filter(x=>key(x.date)).reduce((a,x)=>a+Number(x.delta||0),0),taskMap={};(state.taskHistory||[]).filter(x=>key(x.date)).forEach(x=>taskMap[x.date+"|"+x.key]=x.done);let tasks=Object.values(taskMap).filter(Boolean).length;let totalSteps=steps.reduce((a,x)=>a+Number(x.steps||0),0),avg=steps.length?Math.round(totalSteps/steps.length):null;const stage2Visible=effectiveAccountStage(state,state.registrationAt||state.profile?.registeredAt||state.profile?.created_at)>=2,s2=stage2Data(),stage2Start=String(state.stage2StartedAt||today).slice(0,10),rangeStart=stage2Start>cutoff?stage2Start:cutoff,mealSlots=[s2.mealSchedule.breakfast,s2.mealSchedule.lunch,s2.mealSchedule.dinner,...(s2.mealSchedule.snacks||[])].filter(Boolean).length,mealRows=s2.mealLog.filter(v=>v.date>=rangeStart&&v.date<=today),mealDoneKeys=new Set(mealRows.filter(v=>v.done===true).map(v=>v.date+'|'+v.meal)),activeDays=[];for(let dt=new Date(rangeStart+'T12:00:00');dt<=new Date(today+'T12:00:00');dt.setDate(dt.getDate()+1))activeDays.push(new Date(dt));const mealExpected=activeDays.length*mealSlots,mealDone=mealDoneKeys.size,walkDays=new Set((s2.walkPlan.days||[]).map(Number)),walkExpected=new Set(),walkDoneSet=new Set(),walkRows=s2.walkLog.filter(v=>v.date>=rangeStart&&v.date<=today);activeDays.forEach(dt=>{const keyDate=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');if(walkDays.has(dt.getDay()))walkExpected.add(keyDate);});walkRows.forEach(v=>{if(v.status==='rescheduled'){walkExpected.add(v.date);if(v.rescheduledTo&&v.rescheduledTo>=rangeStart&&v.rescheduledTo<=today)walkExpected.add(v.rescheduledTo);}else{if(v.rescheduledTo&&v.rescheduledTo>=rangeStart&&v.rescheduledTo<=today)walkExpected.add(v.rescheduledTo);if(v.done===true||v.status==='done'){walkExpected.add(v.date);walkDoneSet.add(v.date);}}});const walkDone=walkDoneSet.size;const mealStat=$("anMealCompliance")?.closest(".stat"),walkStat=$("anWalkCompliance")?.closest(".stat");if(mealStat){mealStat.hidden=!stage2Visible;mealStat.style.display=stage2Visible?"":"none";}if(walkStat){walkStat.hidden=!stage2Visible;walkStat.style.display=stage2Visible?"":"none";}$("anMealCompliance").textContent=stage2Visible?(mealExpected?Math.round(mealDone/mealExpected*100)+"%":"—"):"—";$("anWalkCompliance").textContent=stage2Visible?(walkExpected.size?walkDone+" из "+walkExpected.size:"—"):"—";$("anSteps").textContent=steps.length?totalSteps.toLocaleString("ru-RU"):"—";$("anStepsLabel").textContent=period==="day"?"ШАГИ СЕГОДНЯ":"ШАГИ ЗА ПЕРИОД";$("anXP").textContent=xp.toLocaleString("ru-RU");$("anDiary").textContent=diary.length;$("anDays").textContent=new Set([...steps.map(x=>x.date),...diary.map(x=>x.date||todayKey())]).size;$("anTasks").textContent=tasks;$("anAvg").textContent=avg===null?"—":avg.toLocaleString("ru-RU");let chart=$("analyticsChart");let chartRows=steps.slice().sort((a,b)=>a.date.localeCompare(b.date));let max=Math.max(1,...chartRows.map(x=>Number(x.steps||0)));chart.innerHTML=chartRows.length?'<div class="eyebrow">ИЗМЕНЕНИЕ ШАГОВ ПО ДНЯМ</div>'+chartRows.map(x=>`<div class="barrow"><span>${esc(x.date.slice(5))}</span><div class="bartrack"><i style="width:${Math.max(1,Number(x.steps||0)/max*100)}%"></i></div><b>${Number(x.steps).toLocaleString("ru-RU")}</b></div>`).join(""):'<div class="empty">За выбранный период пока нет данных о шагах. Новые записи появятся здесь.</div>';let cats={};diary.forEach(x=>cats[x.category||"Без категории"]=(cats[x.category||"Без категории"]||0)+1);chart.innerHTML+=`<div class="admin-subpanel"><b>Записи по категориям</b><div class="small muted" style="margin-top:8px">${Object.keys(cats).length?Object.entries(cats).map(([k,v])=>esc(k)+": "+v).join(" · "):"За выбранный период записей нет."}</div></div><div class="admin-subpanel"><b>Опыт за всё время</b><div class="small muted" style="margin-top:8px">${state.xp} XP</div></div>`;if($("analyticsNotes")&&document.activeElement!==$("analyticsNotes"))$("analyticsNotes").value="";renderObservations()}
 function renderObservations(){let saved=$("savedNote");if(!saved)return;let arr=(state.observations||[]).slice(0,5);saved.classList.toggle("hidden",!arr.length);saved.innerHTML=arr.length?`<b>Последние ${arr.length} из 5 сохранённых наблюдений</b><div class="observations-list">`+arr.map(n=>`<div class="admin-subpanel"><p style="white-space:pre-wrap;margin:4px 0 8px">${esc(n.text)}</p><div class="small muted">${esc(n.updated||"")}</div><div class="inputrow"><button class="btn secondary" onclick="editObservation('${n.id}')">Изменить</button><button class="btn secondary" onclick="deleteObservation('${n.id}')">Удалить</button></div></div>`).join("")+`</div>`:""}
 function saveNotes(){let text=$("analyticsNotes").value.trim();if(!text){notify("Сначала напиши наблюдение.");return}state.observations=state.observations||[];state.observations.unshift({id:String(Date.now()),text,updated:new Date().toLocaleString("ru-RU")});state.observations=state.observations.slice(0,5);$("analyticsNotes").value="";save();renderObservations();$("notesSaved").textContent="Наблюдение добавлено в список.";notify("Наблюдение сохранено: "+text)}
 function editObservation(id){let n=state.observations.find(x=>x.id===id);if(!n)return;let value=prompt("Изменить наблюдение:",n.text);if(value===null)return;if(!value.trim())return; n.text=value.trim();n.updated=new Date().toLocaleString("ru-RU");save();renderObservations();notify("Наблюдение обновлено.")}
@@ -871,46 +928,105 @@ async function cloudAdminQuery(makeQuery,timeoutMs=12000){
 }
 let adminUsersLoadToken=0;
 let adminUsersRenderedKey='';
+let adminUsersSort='new',adminUsersSilentBusy=false;
+const adminUsersCache={profiles:[],states:new Map(),emails:new Map()};
+function adminUsersSortedRows(){
+ const {profiles,states,emails}=adminUsersCache;
+ const rows=profiles.map(u=>{const s=states.get(u.id)||{};return {u,s,name:String(u.display_name||'Участник'),email:s.email||emails.get(u.id)||'',xp:Number(s.xp||0),stage:effectiveAccountStage(s.state,u.created_at),created:String(u.created_at||'')};});
+ const byName=(a,b)=>a.name.localeCompare(b.name,'ru',{sensitivity:'base'});
+ rows.sort((a,b)=>{
+  if(adminUsersSort==='old')return a.created.localeCompare(b.created)||byName(a,b);
+  if(adminUsersSort==='name')return byName(a,b);
+  if(adminUsersSort==='xpDesc')return b.xp-a.xp||byName(a,b);
+  if(adminUsersSort==='xpAsc')return a.xp-b.xp||byName(a,b);
+  if(adminUsersSort==='stageDesc')return b.stage-a.stage||b.xp-a.xp||byName(a,b);
+  return b.created.localeCompare(a.created)||byName(a,b);
+ });
+ return rows;
+}
+function paintAdminUsersList(force){
+ const host=$('adminContent');if(!host||activeCloudUserViewId!==null)return;
+ if(!adminUsersCache.profiles.length)return;
+ const rows=adminUsersSortedRows();
+ const key=adminUsersSort+'|'+rows.map(r=>[r.u.id,r.name,r.u.role||'',r.xp,r.stage,r.email,String(r.s.updated_at||''),r.created].join('~')).join('|');
+ // Тихая синхронизация не перерисовывает список, если ничего не изменилось:
+ // так строки не мигают и не сбрасывается прокрутка.
+ if(!force&&key===adminUsersRenderedKey)return;
+ adminUsersRenderedKey=key;
+ rows.forEach(({u,s})=>{cloudAdminUsers.set(u.id,{state:s.state||{email:s.email||'',xp:Number(s.xp||0),stage:effectiveAccountStage(s.state,u.created_at),displayName:u.display_name||''},updatedAt:s.updated_at||null,profile:{id:u.id,display_name:u.display_name||'',role:u.role||null,created_at:u.created_at||null},registrationAt:u.created_at||null,summaryOnly:true});});
+ const options=[['new','Сначала новые'],['old','Сначала старые'],['name','По имени (А → Я)'],['xpDesc','По опыту (больше → меньше)'],['xpAsc','По опыту (меньше → больше)'],['stageDesc','По этапу (старшие → младшие)']];
+ host.innerHTML=`<div class="sectionhead"><h2>Пользователи</h2><span class="eyebrow">${rows.length} аккаунтов</span></div><div class="admin-users-toolbar"><label for="adminUsersSort">Сортировка</label><select class="field" id="adminUsersSort" onchange="setAdminUsersSort(this.value)">${options.map(([v,l])=>`<option value="${v}" ${v===adminUsersSort?'selected':''}>${l}</option>`).join('')}</select><button class="btn secondary" type="button" onclick="renderAdmin('users')">↻ Обновить</button></div>${rows.map(({u,s,name,email,xp,stage})=>`<div class="user-row cloud-user-row"><div class="cloud-user-main"><b>${esc(name)}</b><div class="small muted">${esc(email||'Почта не указана')} · ${xp} XP · ${esc(cloudStageNames[stage-1]||'Старт')}</div></div><div class="cloud-user-actions"><button class="btn secondary" onclick="viewCloudUser(${cloudJsArg(u.id)})">Открыть</button><button class="pencil" title="Редактировать аккаунт" aria-label="Редактировать аккаунт" onclick="openCloudUserEditor(${cloudJsArg(u.id)})">✎</button></div></div>`).join('')||'<div class="empty">Пока нет зарегистрированных аккаунтов.</div>'}`;
+}
+function setAdminUsersSort(value){adminUsersSort=String(value||'new');adminUsersRenderedKey='';paintAdminUsersList(true);}
+function applyAdminSummaryRows(data){
+ const profiles=[],states=new Map();
+ (data||[]).forEach(r=>{
+  if(!r||!r.user_id)return;
+  profiles.push({id:r.user_id,display_name:r.display_name||'Участник',role:r.role||null,created_at:r.created_at||null});
+  const prev=adminUsersCache.states.get(r.user_id)||{},prevState=prev.state||{};
+  const xp=Number(r.xp||0),stage=Number(r.stage||1),email=r.email||prevState.email||'';
+  states.set(r.user_id,{state:{...prevState,xp,stage,email},xp,stage,email,updated_at:r.updated_at||prev.updated_at||null,summaryOnly:prev.summaryOnly!==false});
+ });
+ const seen=new Set(profiles.map(p=>p.id));
+ adminUsersCache.profiles.forEach(p=>{if(!seen.has(p.id))profiles.push(p);});
+ adminUsersCache.states.forEach((v,k)=>{if(!states.has(k))states.set(k,v);});
+ adminUsersCache.profiles=profiles;adminUsersCache.states=states;
+ profiles.forEach(p=>{const s=states.get(p.id);if(s&&s.email)adminUsersCache.emails.set(p.id,s.email);});
+}
+function applyAdminDirectStates(profilesData,statesData){
+ const profiles=(profilesData||[]).slice(),emails=adminUsersCache.emails,states=new Map(),createdById=new Map(profiles.map(p=>[p.id,p.created_at]));
+ (statesData||[]).forEach(r=>{
+  const st=r.state_json||{},email=st.email||st.profile?.email||emails.get(r.user_id)||'';
+  states.set(r.user_id,{state:st,xp:Number(st.xp||0),stage:effectiveAccountStage(st,createdById.get(r.user_id)||st.profile?.registeredAt||null),email,updated_at:r.updated_at||null,summaryOnly:false});
+ });
+ const seen=new Set(profiles.map(p=>p.id));
+ adminUsersCache.profiles.forEach(p=>{if(!seen.has(p.id))profiles.push(p);});
+ adminUsersCache.states.forEach((v,k)=>{if(!states.has(k))states.set(k,v);});
+ adminUsersCache.profiles=profiles;adminUsersCache.states=states;
+ states.forEach((s,id)=>{if(s.email)adminUsersCache.emails.set(id,s.email);});
+}
 async function renderCloudAdminUsers(host,options={}){
  const silent=!!options.silent;
- const loadToken=++adminUsersLoadToken;
  if(!supabaseClient||!authUser){if(!silent)host.innerHTML='<h2>Пользователи</h2><div class="empty">Аккаунты пока не загрузились. Попробуй ещё раз.</div>';return;}
+ if(silent&&adminUsersSilentBusy)return;
+ if(silent)adminUsersSilentBusy=true;
+ const loadToken=++adminUsersLoadToken;
  ensureAdminUserRealtime();
- if(!silent){cloudAdminUsers.clear();adminUsersRenderedKey='';host.innerHTML='<h2>Пользователи</h2><div class="muted small">Загружаю аккаунты…</div>';}
- const isCurrent=()=>loadToken===adminUsersLoadToken&&activeCloudUserViewId===null&&$('adminContent')===host&&document.querySelector('[data-admin="users"]')?.classList.contains('active');
- const renderList=(profiles,states,emails)=>{
-  if(!isCurrent())return;
-  const key=profiles.map(u=>{const s=states.get(u.id)||{};return [u.id,u.display_name||'',u.role||'',Number(s.xp||0),effectiveAccountStage(s.state,u.created_at),s.updated_at||'',emails.get(u.id)||''].join('~');}).join('|');
-  // Тихая синхронизация не перерисовывает список, если ничего не изменилось:
-  // так строки не мигают и не сбрасывается прокрутка.
-  if(silent&&key===adminUsersRenderedKey)return;
-  adminUsersRenderedKey=key;
-  profiles.forEach(profile=>{
-   const s=states.get(profile.id)||{};
-   cloudAdminUsers.set(profile.id,{state:s.state||{email:emails.get(profile.id)||'',xp:Number(s.xp||0),stage:effectiveAccountStage(s.state,profile.created_at),displayName:profile.display_name||''},updatedAt:s.updated_at||null,profile:{id:profile.id,display_name:profile.display_name||'',role:profile.role||null,created_at:profile.created_at||null},registrationAt:profile.created_at||null,summaryOnly:true});
-  });
-  host.innerHTML=`<div class="sectionhead"><h2>Пользователи</h2><span class="eyebrow">${profiles.length} аккаунтов</span></div>${profiles.map(u=>{const s=states.get(u.id)||{},stage=cloudStageNames[effectiveAccountStage(s.state,u.created_at)-1]||'Старт',email=s.email||emails.get(u.id)||'';return `<div class="user-row cloud-user-row"><div class="cloud-user-main"><b>${esc(u.display_name||'Участник')}</b><div class="small muted">${esc(email||'Почта не указана')} · ${Number(s.xp||0)} XP · ${esc(stage)}</div></div><div class="cloud-user-actions"><button class="btn secondary" onclick="viewCloudUser(${cloudJsArg(u.id)})">Открыть</button><button class="pencil" title="Редактировать аккаунт" aria-label="Редактировать аккаунт" onclick="openCloudUserEditor(${cloudJsArg(u.id)})">✎</button></div></div>`}).join('')||'<div class="empty">Пока нет зарегистрированных аккаунтов.</div>'}`;
- };
- // XP и этап всегда берём из сохранённого состояния аккаунта — того же самого,
- // которое читает сам пользователь, чтобы цифры в админке и в аккаунте совпадали.
- const [statesResult,profilesResult]=await Promise.all([
-  retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('user_id,state_json,updated_at').abortSignal(signal),'Загрузка состояний аккаунтов',6000),
-  retryCloudQuery(signal=>supabaseClient.from('profiles').select('id,display_name,role,created_at').order('created_at',{ascending:false}).abortSignal(signal),'Загрузка аккаунтов',6000)
- ]);
- if(!isCurrent())return;
- if(profilesResult.error&&statesResult.error){
-  if(silent)return;
-  host.innerHTML='<h2>Пользователи</h2><div class="empty">Список аккаунтов пока не загрузился.<div style="margin-top:12px"><button class="btn secondary" type="button" onclick="renderCloudAdminUsers(document.getElementById(\'adminContent\'))">Попробовать ещё раз</button></div></div>';
-  return;
+ if(!silent){
+  adminUsersRenderedKey='';
+  if(adminUsersCache.profiles.length)paintAdminUsersList(true);
+  else host.innerHTML='<h2>Пользователи</h2><div class="muted small">Загружаю аккаунты…</div>';
  }
- const profiles=profilesResult.data||[];
- const states=new Map((statesResult.data||[]).map(r=>[r.user_id,{state:r.state_json||{},xp:Number(r.state_json?.xp||0),stage:Number(r.state_json?.stage||1),email:r.state_json?.email||r.state_json?.profile?.email||'',updated_at:r.updated_at}]));
- const emails=new Map();
- renderList(profiles,states,emails);
- // Почта подгружается отдельно и не задерживает появление списка.
- retryCloudQuery(signal=>supabaseClient.rpc('admin_user_summaries').abortSignal(signal),'Загрузка почты',4500,1)
-  .then(result=>{if(!isCurrent()||result.error||!Array.isArray(result.data))return;(result.data||[]).forEach(r=>emails.set(r.user_id,r.email||''));renderList(profiles,states,emails);})
-  .catch(()=>{});
+ const isCurrent=()=>loadToken===adminUsersLoadToken&&activeCloudUserViewId===null&&$('adminContent')===host&&document.querySelector('[data-admin="users"]')?.classList.contains('active');
+ try{
+  // 1. Быстрый список: сервер отдаёт только сводку (имя, XP, этап, почта, дата).
+  // Полные состояния аккаунтов грузятся отдельно и уточняют этап, не задерживая экран.
+  let summaryOk=false,directOk=false;
+  const summaryPromise=retryCloudQuery(signal=>supabaseClient.rpc('admin_user_summaries').abortSignal(signal),'Загрузка списка аккаунтов',5000,1).then(result=>{
+   if(result.error||!Array.isArray(result.data))return false;
+   if(!isCurrent())return true;
+   summaryOk=true;applyAdminSummaryRows(result.data);
+   if(!directOk)paintAdminUsersList(false);
+   return true;
+  }).catch(()=>false);
+  if(silent){await summaryPromise;return;}
+  const directPromise=Promise.all([
+   retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('user_id,state_json,updated_at').abortSignal(signal),'Загрузка состояний аккаунтов',6000),
+   retryCloudQuery(signal=>supabaseClient.from('profiles').select('id,display_name,role,created_at').order('created_at',{ascending:false}).abortSignal(signal),'Загрузка аккаунтов',6000)
+  ]).then(([statesResult,profilesResult])=>{
+   if(statesResult.error&&profilesResult.error)return false;
+   if(!isCurrent())return true;
+   directOk=true;applyAdminDirectStates(profilesResult.data||[],statesResult.data||[]);paintAdminUsersList(true);
+   return true;
+  }).catch(()=>false);
+  await summaryPromise;
+  if(!isCurrent())return;
+  const okDirect=await directPromise;
+  if(!isCurrent())return;
+  if(!summaryOk&&!okDirect&&!adminUsersCache.profiles.length){
+   host.innerHTML='<h2>Пользователи</h2><div class="empty">Список аккаунтов пока не загрузился.<div style="margin-top:12px"><button class="btn secondary" type="button" onclick="renderAdmin(\'users\')">Попробовать ещё раз</button></div></div>';
+  }
+ }finally{if(silent)adminUsersSilentBusy=false;}
 }
 function scheduleAdminUsersRefresh(delay=350){
  if(adminUsersListRefreshTimer)clearTimeout(adminUsersListRefreshTimer);
@@ -948,10 +1064,10 @@ async function retryCloudQuery(makeQuery,label='Запрос',timeoutMs=6000,att
 // Моментальное обновление открытого в админке аккаунта: применяем пришедшее
 // состояние сразу, без повторного запроса и без сброса активной вкладки.
 function applyLiveCloudUserUpdate(userId,row){
- if(!userId||!row||userId===authUser?.id)return false;
+ if(!userId||!row)return false;
  const rec=cloudAdminUsers.get(userId);if(!rec)return false;
  const incoming=row.state_json;if(!incoming||typeof incoming!=='object')return false;
- const stamp=String(row.updated_at||''),json=JSON.stringify(incoming);
+ const stamp=String(row.updated_at||''),json=stableJson(incoming);
  if(rec.liveJson===json){if(stamp)rec.updatedAt=stamp;return false;}
  const st={...incoming};
  st.xp=Number(st.xp||0);
@@ -965,6 +1081,8 @@ function applyLiveCloudUserUpdate(userId,row){
  st.registrationAt=rec.registrationAt||rec.profile?.created_at||st.registrationAt||null;
  st.stage=effectiveAccountStage(st,st.registrationAt);
  rec.liveJson=json;rec.state=st;rec.updatedAt=stamp||new Date().toISOString();rec.summaryOnly=false;
+ // Держим сводный кэш списка в актуальном состоянии.
+ const cs=adminUsersCache.states.get(userId)||{};adminUsersCache.states.set(userId,{...cs,state:st,xp:Number(st.xp||0),stage:effectiveAccountStage(st,rec.registrationAt||rec.profile?.created_at),email:st.email||st.profile?.email||cs.email||'',updated_at:rec.updatedAt,summaryOnly:false});
  // Если открыта форма редактирования — не перетираем введённые поля;
  // свежие данные уже лежат в record и попадут в сохранение.
  if(adminUserEditing)return true;
@@ -972,22 +1090,27 @@ function applyLiveCloudUserUpdate(userId,row){
  return true;
 }
 function ensureAdminUserRealtime(){
+ // Таймер резервной сверки ставится всегда, даже если канал уже создан или не поднялся.
+ if(!adminLivePollTimer)adminLivePollTimer=setInterval(adminLivePollTick,2500);
  if(!supabaseClient||adminUserRealtimeChannel)return;
  try{adminUserRealtimeChannel=supabaseClient.channel('np-admin-live-user-state')
   .on('postgres_changes',{event:'*',schema:'public',table:'user_app_state'},payload=>{
    const id=payload.new?.user_id||payload.old?.user_id;if(!id)return;
-   if(activeCloudUserViewId===id&&id!==authUser?.id){if(payload.new)applyLiveCloudUserUpdate(id,payload.new);}
+   if(activeCloudUserViewId===id){if(payload.new)applyLiveCloudUserUpdate(id,payload.new);}
    else if(activeCloudUserViewId===null){scheduleAdminUsersRefresh();}
   })
   .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},payload=>{
    const id=payload.new?.id||payload.old?.id;if(!id)return;
-   if(activeCloudUserViewId===id&&payload.new&&id!==authUser?.id){
+   if(activeCloudUserViewId===id&&payload.new){
     const rec=cloudAdminUsers.get(id);
-    if(rec&&payload.new.display_name){rec.profile.display_name=payload.new.display_name;if(!adminUserEditing)renderCloudUserView(id,payload.new.display_name,activeCloudUserTab||'home');}
+    if(rec&&payload.new.display_name){
+     rec.profile.display_name=payload.new.display_name;
+     const cp=adminUsersCache.profiles.find(p=>p.id===id);if(cp)cp.display_name=payload.new.display_name;
+     if(!adminUserEditing)renderCloudUserView(id,payload.new.display_name,activeCloudUserTab||'home');
+    }
    }else if(activeCloudUserViewId===null){scheduleAdminUsersRefresh();}
   }).subscribe();}
  catch(error){console.warn('Admin realtime subscription:',error);}
- if(!adminLivePollTimer)adminLivePollTimer=setInterval(adminLivePollTick,2500);
 }
 // Резервная сверка на случай, если Realtime для таблицы не включён: пока
 // открыт аккаунт пользователя, раз в 2,5 секунды проверяем только его строку.
@@ -1007,7 +1130,8 @@ async function adminLivePollTick(){
  }
  if(document.querySelector('[data-admin="users"]')?.classList.contains('active')){
   adminLiveListTick++;
-  if(adminLiveListTick%4===0)scheduleAdminUsersRefresh(0);
+  // Список пользователей сверяем каждые 5 секунд: XP/этап/имя подтягиваются сами.
+  if(adminLiveListTick%2===0)scheduleAdminUsersRefresh(0);
  }
 }
 function logCloudAdminAction(type,detail){logAction(type,detail);save();}
@@ -1056,13 +1180,13 @@ async function viewCloudUser(userId,name='',tab='home'){
  freshState.theme=freshState.theme||freshState.profile.theme||'#42e8e0';freshState.email=freshState.email||'';
  freshState.users=Array.isArray(freshState.users)?freshState.users:[];if(!freshState.users.length)freshState.users=[{name:freshState.profile.name,email:freshState.profile.email,theme:freshState.theme,weight:freshState.profile.startWeight,targetWeight:freshState.profile.targetWeight}];
  freshState.users[0]={...freshState.users[0],name:freshState.profile.name,email:freshState.profile.email,theme:freshState.profile.theme,weight:freshState.profile.startWeight??freshState.users[0].weight,targetWeight:freshState.profile.targetWeight??freshState.users[0].targetWeight};
- cloudAdminUsers.set(userId,{state:freshState,liveJson:JSON.stringify(stateResult.data?.state_json||null),updatedAt:stateResult.data?.updated_at||null,profile:cachedProfile,registrationAt:previous.registrationAt||cachedProfile.created_at||null,summaryOnly:false});
+ cloudAdminUsers.set(userId,{state:freshState,liveJson:stateResult.data?.state_json?stableJson(stateResult.data.state_json):'',updatedAt:stateResult.data?.updated_at||null,profile:cachedProfile,registrationAt:previous.registrationAt||cachedProfile.created_at||null,summaryOnly:false});
  const record=cloudAdminUsers.get(userId);name=name||record?.profile?.display_name||record?.state?.displayName||'Пользователь';
  renderCloudUserView(userId,name,tab);return true;
 }
 function freshStateForCloudUser(){const x=JSON.parse(JSON.stringify(DEFAULT_STATE));x.users=[];x.profile={};x.diary=[];x.stepHistory=[];x.observations=[];x.events=[];x.eventParticipants=[];x.stage2={mealSchedule:{breakfast:'',lunch:'',dinner:'',snacks:[]},mealLog:[],walkPlan:{days:[],time:'17:00',duration:25},walkLog:[],hydration:{enabled:false,time:'14:00'},walkReminder:{enabled:true,time:'09:00'},remindersSent:{}};return x;}
 
-async function openCloudUserEditor(userId){const host=$('adminContent'),cached=cloudAdminUsers.get(userId);try{if(cached&&!cached.summaryOnly){editCloudUser(userId);return;}const loaded=await viewCloudUser(userId);if(loaded)editCloudUser(userId);}catch(error){if(host)host.innerHTML='<div class="empty">Не удалось открыть редактор: '+esc(error?.message||error)+'</div>';}}
+async function openCloudUserEditor(userId){const host=$('adminContent'),cached=cloudAdminUsers.get(userId);try{if(cached&&!cached.summaryOnly){editCloudUser(userId);return;}const loaded=await viewCloudUser(userId);if(loaded)editCloudUser(userId);}catch(error){console.warn('Open editor:',error);if(host)host.innerHTML='<div class="empty">Не удалось открыть редактор. Попробуй ещё раз.</div>';}}
 function renderCloudUserView(userId,name,tab='home'){
  const host=$('adminContent'),record=cloudAdminUsers.get(userId);if(!record)return;
  activeCloudUserTab=tab;activeCloudUserViewId=userId;
@@ -1071,10 +1195,10 @@ function renderCloudUserView(userId,name,tab='home'){
  let body='';
  if(tab==='home')body=`<div class="stats"><div class="stat"><strong>${Number(x.xp||0)}</strong><span>ОПЫТ XP</span></div><div class="stat"><strong>${diary.length}</strong><span>ЗАПИСИ ДНЕВНИКА</span></div><div class="stat"><strong>${steps.length}</strong><span>ДНЕЙ АКТИВНОСТИ</span></div><div class="stat"><strong>${obs.length}</strong><span>НАБЛЮДЕНИЯ</span></div></div><div class="admin-subpanel"><b>Задачи пользователя</b><div class="cloud-task-list">${tasks.map((t,i)=>`<div class="cloud-task-row"><div class="cloud-task-info"><b>${esc(t.label||t.key)}</b><span class="small muted">${Number(t.xp||0)} XP</span></div><label class="cloud-task-check"><input type="checkbox" ${x.tasks?.[t.key]?'checked':''} onchange="toggleCloudUserTask('${userId}',${cloudJsArg(t.key)},this.checked)"> Выполнено</label><button class="iconbtn" onclick="removeCloudUserTask('${userId}',${i})">Убрать</button></div>`).join('')||'<div class="empty">Задач пока нет.</div>'}</div><button class="btn secondary" onclick="addCloudUserTask('${userId}')">+ Добавить задачу</button></div><div class="admin-subpanel"><b>Данные аккаунта</b><div class="user-row"><span>Имя</span><b>${esc(record.profile.display_name||name)}</b></div><div class="user-row"><span>Этап</span><b>${esc(cloudStageNames[effectiveAccountStage(x,record.registrationAt||record.profile?.created_at)-1])}</b></div><div class="user-row"><span>Почта</span><b>${esc(x.email||x.profile?.email||'Не указана')}</b></div><div class="user-row"><span>Стартовый вес</span><b>${cloudAccountStartWeight(x)==null?'Не указан':esc(String(cloudAccountStartWeight(x))+' кг')}</b></div><div class="user-row"><span>Цель по весу</span><b>${cloudAccountTargetWeight(x)==null?'Не указана':esc(String(cloudAccountTargetWeight(x))+' кг')}</b></div><div class="user-row"><span>Цвет интерфейса</span><b><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${esc(cloudAccountTheme(x))};border:1px solid #fff;vertical-align:middle"></span> ${esc(cloudAccountThemeLabel(cloudAccountTheme(x)))}</b></div><div class="user-row"><span>Последнее обновление</span><b>${record.updatedAt?new Date(record.updatedAt).toLocaleString('ru-RU'):'—'}</b></div></div><button class="btn" onclick="editCloudUser('${userId}')">✎ Редактировать аккаунт</button>`;
 
- if(tab==='diary'){const s2=x.stage2||{},m=s2.mealSchedule||{},mealRows=Array.isArray(s2.mealLog)?s2.mealLog:[],snacks=Array.isArray(m.snacks)?m.snacks:(m.snack?[m.snack]:[]);body=`<h3>Дневник пользователя</h3>${Number(x.stage||1)>=2?`<div class="admin-subpanel"><b>Расписание питания</b>${[['Завтрак',m.breakfast],['Обед',m.lunch],['Ужин',m.dinner],...snacks.map((v,i)=>['Перекус '+(i+1),v])].map(([k,v])=>`<div class="user-row"><span>${k}</span><b>${esc(v||'Не задано')}</b></div>`).join('')}<div class="small muted">Отметок выполнения: ${mealRows.filter(v=>v.done===true).length} из ${mealRows.length}</div></div>`:''}${diary.length?diary.map((v,i)=>`<div class="admin-subpanel"><div class="diary-entry"><span class="small muted">${esc(v.time||v.date||'—')}</span><span class="small muted">${esc(v.category||'Запись')}</span><span style="white-space:pre-wrap">${esc(v.text||'')}</span></div><div class="reaction-tools">${cloudReactions.map(r=>`<button class="${v.adminReaction?.label===r.label?'selected':''}" onclick="cloudDiaryReaction('${userId}',${i},'${r.emoji}','${r.label}')" title="${r.label}">${r.emoji} ${r.label}</button>`).join('')}<button class="iconbtn" onclick="cloudDiaryReaction('${userId}',${i},'','')">Снять реакцию</button><button class="iconbtn" onclick="editCloudDiaryEntry('${userId}',${i})">Изменить запись</button><button class="iconbtn" onclick="deleteCloudDiaryEntry('${userId}',${i})">Удалить</button></div>${v.adminReaction?`<div class="reaction-view">Реакция: ${esc(v.adminReaction.emoji)} ${esc(v.adminReaction.label)}</div>`:''}</div>`).join(''):'<div class="empty">Записей пока нет.</div>'}`;}
- if(tab==='activity'){const s2=x.stage2||{},w=s2.walkPlan||{},walkRows=Array.isArray(s2.walkLog)?s2.walkLog:[],days=(w.days||[]).map(v=>['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][Number(v)]).join(', ');body=`<h3>История активности</h3>${Number(x.stage||1)>=2?`<div class="admin-subpanel"><b>План прогулок</b><div class="user-row"><span>Дни</span><b>${esc(days||'Не заданы')}</b></div><div class="user-row"><span>Время</span><b>${esc(w.time||'—')}</b></div><div class="user-row"><span>Длительность</span><b>${Number(w.duration||25)} мин</b></div><div class="user-row"><span>Напоминание о прогулке</span><b>${s2.walkReminder?.enabled===false?'Выключено':'Включено'} · ${esc(s2.walkReminder?.time||'09:00')}</b></div><div class="user-row"><span>Напоминание о воде</span><b>${s2.hydration?.enabled?'Включено':'Выключено'} · ${esc(s2.hydration?.time||'14:00')}</b></div></div><div class="admin-subpanel"><b>Отметки прогулок</b>${walkRows.length?walkRows.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(v=>`<div class="user-row"><span>${esc(v.date||'—')}</span><b>${v.rescheduledTo?'Не была · перенесена на '+esc(v.rescheduledTo)+' · '+esc(v.rescheduledTime||'—'):v.done?'Была · '+Number(v.duration||0)+' мин':(v.status==='missed'||v.status==='rescheduled')?'Не была':'—'}</b></div>`).join(''):'<div class="small muted">Истории прогулок пока нет.</div>'}</div>`:''}${steps.length?steps.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(v=>`<div class="user-row"><span>${esc(v.date||'—')}</span><b>${Number(v.steps||0).toLocaleString('ru-RU')} шагов</b></div>`).join(''):'<div class="empty">Истории активности пока нет.</div>'}`;}
+ if(tab==='diary'){const s2=x.stage2||{},m=s2.mealSchedule||{},mealRows=Array.isArray(s2.mealLog)?s2.mealLog:[],snacks=Array.isArray(m.snacks)?m.snacks:(m.snack?[m.snack]:[]);body=`<h3>Дневник пользователя</h3>${effectiveAccountStage(x,record.registrationAt||record.profile?.created_at)>=2?`<div class="admin-subpanel"><b>Расписание питания</b>${[['Завтрак',m.breakfast],['Обед',m.lunch],['Ужин',m.dinner],...snacks.map((v,i)=>['Перекус '+(i+1),v])].map(([k,v])=>`<div class="user-row"><span>${k}</span><b>${esc(v||'Не задано')}</b></div>`).join('')}<div class="small muted">Отметок выполнения: ${mealRows.filter(v=>v.done===true).length} из ${mealRows.length}</div></div>`:''}${diary.length?diary.map((v,i)=>`<div class="admin-subpanel"><div class="diary-entry"><span class="small muted">${esc(v.time||v.date||'—')}</span><span class="small muted">${esc(v.category||'Запись')}</span><span style="white-space:pre-wrap">${esc(v.text||'')}</span></div><div class="reaction-tools">${cloudReactions.map(r=>`<button class="${v.adminReaction?.label===r.label?'selected':''}" onclick="cloudDiaryReaction('${userId}',${i},'${r.emoji}','${r.label}')" title="${r.label}">${r.emoji} ${r.label}</button>`).join('')}<button class="iconbtn" onclick="cloudDiaryReaction('${userId}',${i},'','')">Снять реакцию</button><button class="iconbtn" onclick="editCloudDiaryEntry('${userId}',${i})">Изменить запись</button><button class="iconbtn" onclick="deleteCloudDiaryEntry('${userId}',${i})">Удалить</button></div>${v.adminReaction?`<div class="reaction-view">Реакция: ${esc(v.adminReaction.emoji)} ${esc(v.adminReaction.label)}</div>`:''}</div>`).join(''):'<div class="empty">Записей пока нет.</div>'}`;}
+ if(tab==='activity'){const s2=x.stage2||{},w=s2.walkPlan||{},walkRows=Array.isArray(s2.walkLog)?s2.walkLog:[],days=(w.days||[]).map(v=>['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][Number(v)]).join(', ');body=`<h3>История активности</h3>${effectiveAccountStage(x,record.registrationAt||record.profile?.created_at)>=2?`<div class="admin-subpanel"><b>План прогулок</b><div class="user-row"><span>Дни</span><b>${esc(days||'Не заданы')}</b></div><div class="user-row"><span>Время</span><b>${esc(w.time||'—')}</b></div><div class="user-row"><span>Длительность</span><b>${Number(w.duration||25)} мин</b></div><div class="user-row"><span>Напоминание о прогулке</span><b>${s2.walkReminder?.enabled===false?'Выключено':'Включено'} · ${esc(s2.walkReminder?.time||'09:00')}</b></div><div class="user-row"><span>Напоминание о воде</span><b>${s2.hydration?.enabled?'Включено':'Выключено'} · ${esc(s2.hydration?.time||'14:00')}</b></div></div><div class="admin-subpanel"><b>Отметки прогулок</b>${walkRows.length?`<div class="admin-walk-list">`+walkRows.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(v=>{const res=v.rescheduledTo,done=v.done===true||v.status==='done',missed=!!res||v.status==='missed'||v.status==='rescheduled'||v.done===false;const status=res?'Перенесена':done?'Выполнена':missed?'Не выполнена':'Запланирована';const details=res?`Не была · новая дата: ${esc(res)}${v.rescheduledTime?' · '+esc(v.rescheduledTime):''}`:done?`Длительность: ${Number(v.duration||0)} мин`:'Без выполнения';return `<div class="admin-walk-row ${done?'is-done':missed?'is-missed':''}"><b>${esc(v.date||'—')}</b><span class="admin-walk-status">${status}</span><small>${details}</small></div>`;}).join('')+`</div>`:'<div class="small muted">Истории прогулок пока нет.</div>'}</div>`:''}${steps.length?steps.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(v=>`<div class="user-row"><span>${esc(v.date||'—')}</span><b>${Number(v.steps||0).toLocaleString('ru-RU')} шагов</b></div>`).join(''):'<div class="empty">Истории активности пока нет.</div>'}`;}
  if(tab==='achievements'){const earned=Array.isArray(x.earned)?x.earned:[];body=`<h3>Достижения</h3>${earned.length?earned.map(a=>`<div class="user-row"><span>${esc(typeof a==='string'?a:(a.name||a.id||'Достижение'))}</span><span class="eyebrow">Получено</span></div>`).join(''):'<div class="empty">Пока нет полученных достижений.</div>'}`;}
- if(tab==='analytics'){const s2=x.stage2||{},m=s2.mealSchedule||{},mealRows=Array.isArray(s2.mealLog)?s2.mealLog:[],walkRows=Array.isArray(s2.walkLog)?s2.walkLog:[],mealSlots=[m.breakfast,m.lunch,m.dinner,...(Array.isArray(m.snacks)?m.snacks:(m.snack?[m.snack]:[]))].filter(Boolean).length,from=String(x.stage2StartedAt||mealRows.map(v=>v.date).filter(Boolean).sort()[0]||walkRows.map(v=>v.date).filter(Boolean).sort()[0]||new Date().toISOString().slice(0,10)).slice(0,10),today=new Date().toISOString().slice(0,10),activeDates=[];for(let dt=new Date(from+'T12:00:00');dt<=new Date(today+'T12:00:00');dt.setDate(dt.getDate()+1))activeDates.push(new Date(dt));const mealExpected=mealSlots*activeDates.length,mealDone=new Set(mealRows.filter(v=>v.done===true).map(v=>v.date+'|'+v.meal)).size,walkDays=new Set((wDays=>wDays.map(Number))(s2.walkPlan?.days||[])),walkExpectedDates=new Set(),walkDoneDates=new Set();activeDates.forEach(dt=>{const dkey=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');if(walkDays.has(dt.getDay()))walkExpectedDates.add(dkey);});walkRows.forEach(v=>{if(v.status==='rescheduled'){walkExpectedDates.add(v.date);if(v.rescheduledTo&&v.rescheduledTo>=from&&v.rescheduledTo<=today)walkExpectedDates.add(v.rescheduledTo);}else{if(v.rescheduledTo&&v.rescheduledTo>=from&&v.rescheduledTo<=today)walkExpectedDates.add(v.rescheduledTo);if(v.done===true||v.status==='done'){walkExpectedDates.add(v.date);walkDoneDates.add(v.date);}}});const walkExpected=walkExpectedDates.size,walkDone=walkDoneDates.size;body=`<h3>Аналитика аккаунта</h3><div class="stats"><div class="stat"><strong>${steps.reduce((a,v)=>a+Number(v.steps||0),0).toLocaleString('ru-RU')}</strong><span>ШАГИ ЗА ВСЁ ВРЕМЯ</span></div><div class="stat"><strong>${Number(x.xp||0)}</strong><span>ТЕКУЩИЙ XP</span></div><div class="stat"><strong>${(x.xpHistory||[]).reduce((a,v)=>a+Number(v.delta||0),0)}</strong><span>ИЗМЕНЕНИЕ XP ПО ИСТОРИИ</span></div><div class="stat"><strong>${diary.length}</strong><span>ЗАПИСИ ДНЕВНИКА</span></div><div class="stat"><strong>${obs.length}</strong><span>НАБЛЮДЕНИЯ</span></div><div class="stat"><strong>${Object.values(x.tasks||{}).filter(Boolean).length}</strong><span>ВЫПОЛНЕНО СЕГОДНЯ</span></div>${Number(x.stage||1)>=2?`<div class="stat"><strong>${mealExpected?Math.round(mealDone/mealExpected*100)+'%':'—'}</strong><span>СЛЕДОВАНИЕ РАСПИСАНИЮ ПИТАНИЯ</span></div><div class="stat"><strong>${walkExpected?Math.round(walkDone/walkExpected*100)+'%':'—'}</strong><span>ВЫПОЛНЕНИЕ ПЛАНА ПРОГУЛОК</span></div>`:''}</div>`;}
+ if(tab==='analytics'){const s2=x.stage2||{},m=s2.mealSchedule||{},mealRows=Array.isArray(s2.mealLog)?s2.mealLog:[],walkRows=Array.isArray(s2.walkLog)?s2.walkLog:[],mealSlots=[m.breakfast,m.lunch,m.dinner,...(Array.isArray(m.snacks)?m.snacks:(m.snack?[m.snack]:[]))].filter(Boolean).length,from=String(x.stage2StartedAt||mealRows.map(v=>v.date).filter(Boolean).sort()[0]||walkRows.map(v=>v.date).filter(Boolean).sort()[0]||new Date().toISOString().slice(0,10)).slice(0,10),today=new Date().toISOString().slice(0,10),activeDates=[];for(let dt=new Date(from+'T12:00:00');dt<=new Date(today+'T12:00:00');dt.setDate(dt.getDate()+1))activeDates.push(new Date(dt));const mealExpected=mealSlots*activeDates.length,mealDone=new Set(mealRows.filter(v=>v.done===true).map(v=>v.date+'|'+v.meal)).size,walkDays=new Set((wDays=>wDays.map(Number))(s2.walkPlan?.days||[])),walkExpectedDates=new Set(),walkDoneDates=new Set();activeDates.forEach(dt=>{const dkey=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');if(walkDays.has(dt.getDay()))walkExpectedDates.add(dkey);});walkRows.forEach(v=>{if(v.status==='rescheduled'){walkExpectedDates.add(v.date);if(v.rescheduledTo&&v.rescheduledTo>=from&&v.rescheduledTo<=today)walkExpectedDates.add(v.rescheduledTo);}else{if(v.rescheduledTo&&v.rescheduledTo>=from&&v.rescheduledTo<=today)walkExpectedDates.add(v.rescheduledTo);if(v.done===true||v.status==='done'){walkExpectedDates.add(v.date);walkDoneDates.add(v.date);}}});const walkExpected=walkExpectedDates.size,walkDone=walkDoneDates.size;body=`<h3>Аналитика аккаунта</h3><div class="stats"><div class="stat"><strong>${steps.reduce((a,v)=>a+Number(v.steps||0),0).toLocaleString('ru-RU')}</strong><span>ШАГИ ЗА ВСЁ ВРЕМЯ</span></div><div class="stat"><strong>${Number(x.xp||0)}</strong><span>ТЕКУЩИЙ XP</span></div><div class="stat"><strong>${(x.xpHistory||[]).reduce((a,v)=>a+Number(v.delta||0),0)}</strong><span>ИЗМЕНЕНИЕ XP ПО ИСТОРИИ</span></div><div class="stat"><strong>${diary.length}</strong><span>ЗАПИСИ ДНЕВНИКА</span></div><div class="stat"><strong>${obs.length}</strong><span>НАБЛЮДЕНИЯ</span></div><div class="stat"><strong>${Object.values(x.tasks||{}).filter(Boolean).length}</strong><span>ВЫПОЛНЕНО СЕГОДНЯ</span></div>${effectiveAccountStage(x,record.registrationAt||record.profile?.created_at)>=2?`<div class="stat"><strong>${mealExpected?Math.round(mealDone/mealExpected*100)+'%':'—'}</strong><span>СЛЕДОВАНИЕ РАСПИСАНИЮ ПИТАНИЯ</span></div><div class="stat"><strong>${walkExpected?walkDone+' из '+walkExpected:'—'}</strong><span>ПРОГУЛКИ: ВЫПОЛНЕНО ИЗ ЗАПЛАНИРОВАННЫХ</span></div>`:''}</div>`;}
  if(tab==='modules')body=`<h3>Доступ к модулям</h3><div class="admin-subpanel cloud-module-list">${Object.entries(mods).map(([k,v])=>`<div class="cloud-module-row"><b>${esc(k)}</b><label><input type="checkbox" ${v?'checked':''} onchange="setCloudUserModule('${userId}',${cloudJsArg(k)},this.checked)"> Доступен</label></div>`).join('')||'<div class="empty">Модули не настроены.</div>'}</div>`;
  host.innerHTML=`<div class="impersonate-banner">ПРОСМОТР АККАУНТА · ${esc(name)} <button class="btn secondary" style="float:right" onclick="renderAdmin('users')">← К пользователям</button></div><div class="sectionhead"><h2>${esc(name)}</h2><button class="btn" onclick="editCloudUser('${userId}')">✎ Редактировать</button></div><div class="admin-tabs">${tabs.map(([k,label])=>`<button type="button" class="${tab===k?'active':''}" data-cloud-tab="${k}" onclick="switchCloudUserTab(${cloudJsArg(userId)},${cloudJsArg(name)},${cloudJsArg(k)})">${label}</button>`).join('')}</div>${body}${tab==='home'&&x.adminComment?`<div class="comment-card"><b>Комментарий администратора</b><div style="white-space:pre-wrap">${esc(x.adminComment)}</div></div>`:''}`;
 }
@@ -1127,7 +1251,12 @@ async function saveCloudUser(userId){
   stateResult=await cloudAdminQuery(signal=>supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:x,updated_at:now},{onConflict:'user_id'}).abortSignal(signal),6000);
   if(stateResult.error)throw stateResult.error;
  }catch(error){console.error('Profile save:',error);notify('Не получилось сохранить изменения. Попробуй ещё раз.');return;}
- r.state=x;r.liveJson=JSON.stringify(x);r.updatedAt=now;r.profile.display_name=name;adminUserEditing=false;cloudAdminUsers.set(userId,r);syncAdminEditedCurrentAccount(userId,x);logCloudAdminAction('Изменение аккаунта',`${name} · ${xp} XP · этап ${x.stage} · цвет ${x.theme} · старт ${start??'—'} кг · цель ${target??'—'} кг`);notify('Изменения сохранены.');renderCloudUserView(userId,name,'home');
+ r.state=x;r.liveJson=stableJson(x);r.updatedAt=now;r.profile.display_name=name;adminUserEditing=false;cloudAdminUsers.set(userId,r);
+ // Сразу обновляем кэш списка, чтобы при возврате к пользователям были свежие имя, XP и этап.
+ const cp=adminUsersCache.profiles.find(p=>p.id===userId);if(cp)cp.display_name=name;
+ const cs=adminUsersCache.states.get(userId)||{};adminUsersCache.states.set(userId,{...cs,state:x,xp:Number(x.xp||0),stage:effectiveAccountStage(x,r.registrationAt||r.profile?.created_at),email:x.email||x.profile?.email||cs.email||'',updated_at:now,summaryOnly:false});
+ adminUsersRenderedKey='';
+ syncAdminEditedCurrentAccount(userId,x);logCloudAdminAction('Изменение аккаунта',`${name} · ${xp} XP · этап ${x.stage} · цвет ${x.theme} · старт ${start??'—'} кг · цель ${target??'—'} кг`);notify('Изменения сохранены.');renderCloudUserView(userId,name,'home');
 }
 function syncAdminEditedCurrentAccount(userId,updatedState){
  if(!authUser?.id||authUser.id!==userId)return;
@@ -1146,7 +1275,7 @@ function syncAdminEditedCurrentAccount(userId,updatedState){
  renderStats();renderDiary();renderActivityHistory();renderEvents();renderAnalytics();renderStage2Panel();
  save();
 }
-async function persistCloudAdminState(userId){const r=cloudAdminUsers.get(userId);if(!r)return false;const now=new Date().toISOString();try{const result=await cloudAdminQuery(signal=>supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:r.state,updated_at:now},{onConflict:'user_id'}).abortSignal(signal),6000);if(result.error)throw result.error;r.liveJson=JSON.stringify(r.state);r.updatedAt=now;cloudAdminUsers.set(userId,r);syncAdminEditedCurrentAccount(userId,r.state);return true;}catch(error){console.error('Account state save:',error);notify('Не получилось сохранить изменения. Попробуй ещё раз.');return false;}}
+async function persistCloudAdminState(userId){const r=cloudAdminUsers.get(userId);if(!r)return false;const now=new Date().toISOString();try{const result=await cloudAdminQuery(signal=>supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:r.state,updated_at:now},{onConflict:'user_id'}).abortSignal(signal),6000);if(result.error)throw result.error;r.liveJson=stableJson(r.state);r.updatedAt=now;cloudAdminUsers.set(userId,r);const cs=adminUsersCache.states.get(userId)||{};adminUsersCache.states.set(userId,{...cs,state:r.state,xp:Number(r.state?.xp||0),stage:effectiveAccountStage(r.state,r.registrationAt||r.profile?.created_at),email:r.state?.email||r.state?.profile?.email||cs.email||'',updated_at:now,summaryOnly:false});adminUsersRenderedKey='';syncAdminEditedCurrentAccount(userId,r.state);return true;}catch(error){console.error('Account state save:',error);notify('Не получилось сохранить изменения. Попробуй ещё раз.');return false;}}
 async function cloudDiaryReaction(userId,index,emoji,label){const r=cloudAdminUsers.get(userId);if(!r)return;const arr=r.state.diary||[];if(!arr[index])return;if(label)arr[index].adminReaction={emoji,label,by:'Администратор',updated:new Date().toLocaleString('ru-RU')};else delete arr[index].adminReaction;if(await persistCloudAdminState(userId)){logCloudAdminAction('Реакция на дневник',`${r.profile.display_name||'Пользователь'} · ${label||'реакция снята'}`);notify(label?'Реакция сохранена.':'Реакция снята.');renderCloudUserView(userId,r.profile.display_name||'Пользователь','diary');}}
 async function editCloudDiaryEntry(userId,index){const r=cloudAdminUsers.get(userId),entry=r?.state?.diary?.[index];if(!entry)return;const value=prompt('Текст записи:',entry.text||'');if(value===null)return;const time=prompt('Время (ЧЧ:ММ):',entry.time||'');if(time===null)return;const category=prompt('Категория:',entry.category||'Запись');if(category===null)return;if(!value.trim()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){notify('Проверь текст и время в формате ЧЧ:ММ.');return;}entry.text=value.trim();entry.time=time;entry.category=category.trim()||'Запись';if(await persistCloudAdminState(userId))renderCloudUserView(userId,r.profile.display_name||'Пользователь','diary');}
 async function deleteCloudDiaryEntry(userId,index){const r=cloudAdminUsers.get(userId);if(!r||!confirm('Удалить эту запись дневника пользователя?'))return;r.state.diary.splice(index,1);if(await persistCloudAdminState(userId)){notify('Запись удалена.');renderCloudUserView(userId,r.profile.display_name||'Пользователь','diary');}}
@@ -1254,8 +1383,8 @@ async function loadAdminEventParticipants(events){
 let adminEventsSilentBusy=false;
 async function renderCloudAdminEvents(host,options={}){
  if(!host)return;
- const silent=!!options.silent;
- if(silent&&adminEventsSilentBusy)return;
+ const silent=!!options.silent,force=!!options.force;
+ if(silent&&adminEventsSilentBusy&&!force)return;
  const loadToken=++adminEventsLoadToken,isCurrent=()=>loadToken===adminEventsLoadToken&&$("adminContent")===host&&document.querySelector('[data-admin="events"]')?.classList.contains("active");
  if(!supabaseClient||!authUser){if(!silent)host.innerHTML='<h2>Управление событиями</h2><div class="empty">События пока не загрузились. Попробуй ещё раз.</div>';return;}
  // Форма публикации создаётся один раз и не перетирается фоновыми обновлениями:
@@ -1295,7 +1424,7 @@ async function renderCloudAdminEvents(host,options={}){
   }else{
    people=res.people;adminEventParticipants=people;adminEvents=events.map(e=>({...dbEventToApp(e),eventParticipants:people.filter(p=>p.eventId===e.id)}));renderAdminEventsListOnly(events,people,'',false);
   }
-  if(expiredIds.length){processExpiredEventRewards(expiredIds,authUser?.id).then(ok=>{if(ok&&isCurrent())scheduleSharedEventsRefresh(200);});}
+  if(expiredIds.length){processExpiredEventRewards(expiredIds,authUser?.id).then(ok=>{if(ok&&isCurrent()){scheduleSharedEventsRefresh(200);renderCloudAdminEvents($('adminContent'),{silent:true,force:true}).catch(()=>{});}});}
  }finally{if(silent)adminEventsSilentBusy=false;}
 }
 // Обработка наград завершённых событий запускается не чаще одного раза для одного
@@ -1308,19 +1437,29 @@ async function processExpiredEventRewards(expiredIds,accountId,force=false){
  if(!force&&prev&&now-prev<20000)return false;
  eventRewardProcessing.set(key,now);
  try{
-  const result=await retryCloudQuery(signal=>supabaseClient.rpc('process_ended_event_rewards',{p_event_ids:ids}).abortSignal(signal),'Начисление наград события',6000);
+  // Основная серверная функция V4.7 (создаётся миграцией) и прежняя — как резерв.
+  let result=await retryCloudQuery(signal=>supabaseClient.rpc('np_process_ended_event_rewards',{p_event_ids:ids}).abortSignal(signal),'Начисление наград события',8000,1);
+  if(result.error){
+   console.warn('Automatic event rewards (v4.7):',result.error.message);
+   result=await retryCloudQuery(signal=>supabaseClient.rpc('process_ended_event_rewards',{p_event_ids:ids}).abortSignal(signal),'Начисление наград события',6000,1);
+  }
   if(result.error){console.warn('Automatic event rewards:',result.error.message);return false;}
   if(accountId&&authUser?.id===accountId){
+   // Не теряем только что сделанные локальные правки: сначала досылаем их.
+   try{await flushCloudSave();}catch(e){}
    const ownState=await retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('state_json').eq('user_id',accountId).maybeSingle().abortSignal(signal),'Обновление данных аккаунта',5000);
    if(!ownState.error&&ownState.data?.state_json&&authUser?.id===accountId){
     // Применяем сохранённое состояние целиком: нельзя дописывать только XP поверх
     // устаревшего этапа и затем отправлять этот снимок обратно, стирая данные сервера.
-    if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
-    cloudSavePending=null;
+    const keepEvents=state.events,keepParticipants=state.eventParticipants,keepAdmin=state.admin;
     state={...freshState(),...ownState.data.state_json};
     normalizeLoadedState();stage2Data();cloudReady=true;
+    state.events=keepEvents;state.eventParticipants=keepParticipants;state.admin=keepAdmin;
+    ownStateBaseJson=stableJson(ownState.data.state_json);
     try{localStorage.setItem('np03_user_'+accountId,JSON.stringify(persistedStateSnapshot()));}catch(e){}
+    document.documentElement.style.setProperty("--cyan",state.theme||"#42e8e0");
     renderStats();renderDiary();renderEvents();renderAnalytics();renderStage2Panel();
+    loadSharedEventDetails(accountId).catch(()=>{});
    }
   }
   return true;
@@ -1335,20 +1474,57 @@ async function setCloudEventReward(eventIndex,personIndex,action){
  const ended=!!(event.ended||(event.date&&event.date<todayKey()));
  const labels={award:ended?'Начислить награду участнику?':'Начислить награду участнику досрочно? Награда сразу добавится к его опыту.',revoke:'Аннулировать ранее начисленную награду?',restore:'Вернуть аннулированную награду?'};
  if(!confirm(labels[action]||'Изменить награду?')){eventRewardRequests.delete(requestKey);return;}
+ const expectedStatus=action==='revoke'?'revoked':'awarded';
+ const readEntry=async()=>{
+  const chk=await retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('state_json').eq('user_id',person.userId).maybeSingle().abortSignal(signal),'Проверка награды',6000,1);
+  if(chk.error)return {ok:false,status:''};
+  const entry=chk.data?.state_json?.eventRewards?.[event.id];
+  return {ok:true,status:String(entry?.status||''),amount:Number(entry?.amount||0)};
+ };
+ let changed=false;
  try{
-  const r=await retryCloudQuery(signal=>supabaseClient.rpc('admin_set_event_reward',{p_user_id:person.userId,p_event_id:event.id,p_amount:Number(event.xp||0),p_action:action}).abortSignal(signal),'Изменение награды',5000);
+  // Один повтор при медленном ответе; таймаут увеличен, чтобы не терять успешные операции.
+  const r=await retryCloudQuery(signal=>supabaseClient.rpc('admin_set_event_reward',{p_user_id:person.userId,p_event_id:event.id,p_amount:Number(event.xp||0),p_action:action}).abortSignal(signal),'Изменение награды',10000);
   if(r.error){
    console.error('Event reward:',r.error);
-   const msg=String(r.error.message||'');
-   if(action==='award'&&/not ended|has not ended/i.test(msg))notify('Досрочное начисление пока недоступно. Заверши событие досрочно — тогда награда начислится участникам.');
-   else notify('Не получилось изменить награду. Попробуй ещё раз.');
-   return;
+   // Операция могла примениться, но ответ не дойти: сверяем фактический статус награды.
+   const entry=await readEntry();
+   if(entry.ok&&entry.status===expectedStatus){changed=true;}
+   else{
+    const msg=String(r.error.message||'');
+    if(action==='award'&&/not ended|has not ended/i.test(msg))notify('Досрочное начисление пока недоступно. Заверши событие досрочно — тогда награда начислится участникам.');
+    else if(/administrator access|permission|row-level|42501|jwt/i.test(msg))notify('Это действие доступно только администратору.');
+    else if(/could not find the function|schema cache|does not exist/i.test(msg))notify('Раздел наград ещё не обновлён. Сообщи администратору.');
+    else if(/participant not found/i.test(msg))notify('Участник не найден. Обнови список событий и попробуй ещё раз.');
+    else if(/event not found/i.test(msg))notify('Событие не найдено. Обнови список событий.');
+    else if(/timeout|timed out|abort|failed to fetch|network/i.test(msg))notify('Связь сейчас медленная. Попробуй ещё раз через пару секунд.');
+    else notify('Не получилось изменить награду. Попробуй ещё раз.');
+    renderCloudAdminEvents($('adminContent'),{silent:true,force:true}).catch(()=>{});
+    return;
+   }
+  }else changed=true;
+  // Если админ изменил награду самому себе — сразу берём свежий XP с сервера,
+  // чтобы запись журнала не вернула старое значение обратно.
+  if(changed&&person.userId===authUser?.id){
+   const own=await retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('state_json').eq('user_id',authUser.id).maybeSingle().abortSignal(signal),'Обновление данных аккаунта',5000,1);
+   if(own.data?.state_json){
+    const ke=state.events,kp=state.eventParticipants,ka=state.admin;
+    state={...freshState(),...own.data.state_json};normalizeLoadedState();stage2Data();
+    state.events=ke;state.eventParticipants=kp;state.admin=ka;
+    ownStateBaseJson=stableJson(own.data.state_json);
+    renderStats();renderDiary();renderAnalytics();renderStage2Panel();
+   }
   }
   logCloudAdminAction('Награда события',`${person.name} · ${event.title} · ${action}`);
-  await renderCloudAdminEvents($('adminContent'),{silent:true});
-  refreshSharedEvents(false).catch(()=>{});
+  await renderCloudAdminEvents($('adminContent'),{silent:true,force:true});
+  refreshSharedEvents(false,true).catch(()=>{});
   notify(action==='award'?'Награда начислена.':action==='revoke'?'Награда аннулирована.':'Награда возвращена.');
- }catch(error){console.error('Event reward:',error);notify('Не получилось изменить награду. Попробуй ещё раз.');}
+ }catch(error){
+  console.error('Event reward:',error);
+  try{const entry=await readEntry();if(entry.ok&&entry.status===expectedStatus)changed=true;}catch(e){}
+  if(changed){notify(action==='award'?'Награда начислена.':action==='revoke'?'Награда аннулирована.':'Награда возвращена.');renderCloudAdminEvents($('adminContent'),{silent:true,force:true}).catch(()=>{});}
+  else notify('Не получилось изменить награду. Попробуй ещё раз.');
+ }
  finally{eventRewardRequests.delete(requestKey);}
 }
 let sharedEventsRefreshPromise=null,sharedEventDetailsPromise=null,sharedEventsSignature='',sharedEventDetailsAt=0;
@@ -1398,33 +1574,37 @@ async function loadSharedEventDetails(accountId){
 // пользователь на сайте, подтягиваем серверное состояние без перезагрузки страницы.
 // Работает только когда локальные изменения уже сохранены — ничего не затирает.
 let ownStateSyncBusy=false;
-async function syncOwnStateFromServer(force=false){
- if(!supabaseClient||!authUser||!cloudReady||state.admin||ownStateSyncBusy)return false;
+// Подтягиваем в аккаунт любые изменения с сервера: XP/награды событий, этап,
+// задачи, цвет, заметки администратора, реакции на дневник. Свои записи не
+// считаются изменением (сравнение с последним отправленным снимком), поэтому
+// эхо не перерисовывает интерфейс.
+async function syncOwnStateFromServer(){
+ if(!supabaseClient||!authUser||!cloudReady||state.admin||ownStateSyncBusy||ownStateSaveFailed)return false;
  if(cloudSavePending||cloudSaveTimer||cloudSaveInFlight)return false;
  const accountId=authUser.id;ownStateSyncBusy=true;
  try{
   const res=await supabaseClient.from('user_app_state').select('state_json,updated_at').eq('user_id',accountId).maybeSingle();
   if(res.error||!res.data?.state_json||authUser?.id!==accountId||!cloudReady)return false;
-  if(cloudSavePending||cloudSaveTimer||cloudSaveInFlight)return false;
+  if(cloudSavePending||cloudSaveTimer||cloudSaveInFlight||ownStateSaveFailed)return false;
   const remote=res.data.state_json;
-  const localRewards=JSON.stringify(state.eventRewards||{});
-  const remoteRewards=JSON.stringify(remote.eventRewards||{});
-  const localXP=Number(state.xp||0),remoteXP=Number(remote.xp||0);
-  if(localRewards===remoteRewards&&localXP===remoteXP&&!force)return false;
-  // Защита от эха собственной записи: применяем только реально отличающееся состояние.
-  if(localRewards===remoteRewards&&localXP===remoteXP)return false;
-  const keepEvents=state.events,keepParticipants=state.eventParticipants;
+  const remoteJson=stableJson(remote);
+  if(!ownStateBaseJson){ownStateBaseJson=remoteJson;return false;}
+  if(remoteJson===ownStateBaseJson)return false;
+  const keepEvents=state.events,keepParticipants=state.eventParticipants,keepAdmin=state.admin;
   state={...freshState(),...remote};
   normalizeLoadedState();stage2Data();
-  state.events=keepEvents;state.eventParticipants=keepParticipants;
+  state.events=keepEvents;state.eventParticipants=keepParticipants;state.admin=keepAdmin;
+  ownStateBaseJson=remoteJson;
   try{localStorage.setItem('np03_user_'+accountId,JSON.stringify(persistedStateSnapshot()));}catch(e){}
+  document.documentElement.style.setProperty("--cyan",state.theme||"#42e8e0");
+  const avatar=$("avatarBtn");if(avatar)avatar.textContent=(state.displayName||"П").slice(0,1).toUpperCase();
   renderStats();renderEvents();renderDiary();renderAnalytics();renderStage2Panel();
   loadSharedEventDetails(accountId).catch(()=>{});
   return true;
  }catch(error){console.warn('Own state sync:',error);return false;}
  finally{ownStateSyncBusy=false;}
 }
-setInterval(()=>{if(document.visibilityState==='visible'&&authUser&&supabaseClient&&!state.admin)syncOwnStateFromServer().catch(()=>{});},6000);
+setInterval(()=>{if(document.visibilityState==='visible'&&authUser&&supabaseClient&&!state.admin)syncOwnStateFromServer().catch(()=>{});},2500);
 async function refreshSharedEvents(showError=false,force=false){
  if(!supabaseClient||!authUser)return false;
  const accountId=authUser.id;
@@ -1499,6 +1679,39 @@ async function joinEvent(i){
   renderEvents();
  }finally{eventJoinRequests.delete(eventId);}
 }
+const eventLeaveRequests=new Map();
+async function leaveEvent(i){
+ const event=state.events[i];if(!event)return;
+ const eventId=String(event.id||'');if(!eventId)return;
+ if(eventLeaveRequests.has(eventId))return;
+ if(event.ended||(event.date&&event.date<todayKey())){notify('Событие уже завершено — отменить участие уже нельзя.');return;}
+ if(!authUser||!supabaseClient){notify('Сейчас не получилось отменить участие. Попробуй ещё раз.');return;}
+ const title=event.title||'событие';
+ if(!confirm('Вы точно хотите отменить участие в событии «'+title+'»?'))return;
+ if(!confirm('Точно отменить участие? Твой ответ и место в списке участников будут удалены.'))return;
+ const userId=authUser.id,userKey=String(userId).trim().toLowerCase();
+ eventLeaveRequests.set(eventId,true);
+ try{
+  let r=await retryCloudQuery(signal=>supabaseClient.rpc('cancel_event_participation',{p_event_id:eventId}).abortSignal(signal),'Отмена участия',8000);
+  if(r.error&&/could not find the function|schema cache|does not exist/i.test(String(r.error.message||''))){
+   r=await retryCloudQuery(signal=>supabaseClient.from('event_participants').delete().eq('event_id',eventId).eq('user_id',userId).abortSignal(signal),'Отмена участия',8000);
+  }
+  if(r.error)throw r.error;
+  state.eventParticipants=(state.eventParticipants||[]).filter(p=>!(p.eventId===eventId&&(p.userKey===userKey||String(p.userId||'').toLowerCase()===userKey)));
+  event.participantCount=Math.max(0,Number(event.participantCount||0)-1);
+  saveSharedEventsCache(userId);renderEvents();
+  notify('Участие в событии отменено.');
+  loadSharedEventDetails(userId).catch(()=>{});
+ }catch(err){
+  console.error('Event leave failed:',err);
+  const msg=String(err?.message||'');
+  if(/event already ended/i.test(msg))notify('Событие уже завершено — отменить участие уже нельзя.');
+  else if(/reward already awarded/i.test(msg))notify('Награда за это событие уже начислена. Её может аннулировать администратор — тогда участие получится отменить.');
+  else if(/could not find the function|schema cache|does not exist/i.test(msg))notify('Отмена участия пока не подключена. Сообщи администратору — он обновит систему.');
+  else notify('Не получилось отменить участие. Попробуй ещё раз.');
+  loadSharedEventDetails(userId).catch(()=>{});
+ }finally{eventLeaveRequests.delete(eventId);}
+}
 let eventPublishInFlight=false;
 // Единая точка публикации/изменения события — saveCloudEvent() ниже.
 // Оставляем имя createEvent для совместимости со старыми обработчиками.
@@ -1531,7 +1744,9 @@ function normalizeLoadedState(){state.admin=false;state.theme=state.profile?.the
  // Общие события всегда загружаются из таблицы events; кэш в user_app_state не источник истины.
  state.events=[];state.eventParticipants=[];state.diaryView=state.diaryView||"today";state.stepHistory=state.stepHistory||[];state.xpHistory=state.xpHistory||[];state.taskHistory=Array.isArray(state.taskHistory)?state.taskHistory:[];state.users=(state.users||[]).map(u=>({...u,modules:u.modules||{},email:u.email||"",comment:u.comment||""}));state.rewardedTasks=state.rewardedTasks||{};state.tasks=state.tasks||{walk:false,diary:false,habit:false};state.earned=state.earned||[];state.diary=state.diary||[];state.observations=state.observations||[];state.taskDefs=state.taskDefs||JSON.parse(JSON.stringify(DEFAULT_STATE.taskDefs));state.events.forEach(e=>e.xp=Math.max(0,Number(e.xp)||0));state.eventParticipants.forEach(p=>{if(p.reward!=null&&p.rewarded==null)p.rewarded=true;});const historyDates=state.taskHistory.map(x=>String(x.date||'')).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();const latestTaskDate=historyDates.at(-1)||'';const hasCheckedTasks=Object.values(state.tasks).some(Boolean);const storedTaskDay=String(state.taskDay||'');const legacyStale=hasCheckedTasks&&latestTaskDate&&latestTaskDate!==todayKey();if(storedTaskDay!==todayKey()||legacyStale){state.tasks={};state.taskDay=todayKey();}else state.taskDay=todayKey(); }
 async function activateAccount(user){
- const activationId=++accountActivationSeq;cloudReady=false;sharedEventsLoadError='';sharedParticipantsLoadError='';sharedEventsLoadedOnce=false;sharedEventsSignature='';sharedEventDetailsAt=0;sharedEventDetailsPromise=null;resetSharedEventsRealtime();
+ const activationId=++accountActivationSeq;cloudReady=false;ownStateBaseJson='';ownStateSaveFailed=false;
+ cloudAdminUsers.clear();adminUsersCache.profiles=[];adminUsersCache.states=new Map();adminUsersCache.emails=new Map();adminUsersRenderedKey='';
+ sharedEventsLoadError='';sharedParticipantsLoadError='';sharedEventsLoadedOnce=false;sharedEventsSignature='';sharedEventDetailsAt=0;sharedEventDetailsPromise=null;resetSharedEventsRealtime();
  if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
  cloudSavePending=null;
  let loaded=null,profileRow=null,remoteStateLoaded=false,usedLocalCache=false;
@@ -1568,6 +1783,7 @@ async function activateAccount(user){
  const adminButton=document.querySelector('button[onclick="openAdmin()"]');
  if(adminButton)adminButton.style.display=state.profile?.role==="user"?"none":"";
  save();
+ if(cloudSavePending)ownStateBaseJson=stableJson(cloudSavePending.snapshot);
  if(activationId!==accountActivationSeq||authUser?.id!==user.id)return false;
  const screen=$("registrationScreen"),app=document.querySelector(".app");screen.classList.add("hidden");app.classList.remove("hidden");
  $("avatarBtn").textContent=(state.displayName||"П").slice(0,1).toUpperCase();renderStats();renderDiary();renderEvents();renderAnalytics();renderStage2Panel();
@@ -1594,7 +1810,7 @@ async function activateAccount(user){
    if(retryProfile.data?.role)state.profile={...(state.profile||{}),role:retryProfile.data.role,registeredAt:state.profile?.registeredAt||retryProfile.data.created_at};
    normalizeLoadedState();stage2Data();renderStats();renderDiary();renderEvents();renderAnalytics();renderStage2Panel();
    if(retryProfile.data?.role&&adminButton)adminButton.style.display=retryProfile.data.role==='user'?'none':'';
-   cloudReady=true;save();notify('Все данные обновлены.');
+   cloudReady=true;save();if(cloudSavePending)ownStateBaseJson=stableJson(cloudSavePending.snapshot);notify('Все данные обновлены.');
   },1200);
  }
  return true;
@@ -1713,7 +1929,7 @@ async function loadSupabaseLibrary(){
   let recoveringPassword=window.location.hash.includes("type=recovery")||new URLSearchParams(window.location.search).get("type")==="recovery";
   supabaseClient.auth.onAuthStateChange((event)=>{
    if(event==="PASSWORD_RECOVERY"){recoveringPassword=true;showPasswordRecovery();}
-   if(event==="SIGNED_OUT"){accountActivationSeq++;cloudReady=false;authUser=null;sharedEventsLoadedOnce=false;resetSharedEventsRealtime();if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}cloudSavePending=null;}
+   if(event==="SIGNED_OUT"){accountActivationSeq++;cloudReady=false;authUser=null;ownStateBaseJson='';ownStateSaveFailed=false;sharedEventsLoadedOnce=false;resetSharedEventsRealtime();if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}cloudSavePending=null;}
   });
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
   if(recoveringPassword){showPasswordRecovery();}
