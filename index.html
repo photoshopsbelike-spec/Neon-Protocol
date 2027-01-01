@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEON PROTOCOL — V4.7 · стабильные награды, быстрая админка</title>
+<title>NEON PROTOCOL — V4.8 · быстрый список, награды, отмена участия</title>
 <style>
 :root{--bg:#090d13;--panel:#111923;--panel2:#151f2b;--line:#263545;--text:#e7f0f7;--muted:#8293a4;--cyan:#42e8e0;--pink:#ff4fa3;--violet:#9d7bff;--green:#61e6a6;--danger:#ff647c;--glow:0 0 22px #42e8e022}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#15323c 0,transparent 34%),radial-gradient(ellipse at 0 30%,#20152b 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.45 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -368,6 +368,7 @@ header{
  #stage2Meals .s2-meal-state{display:none}
 }
 /* V4.7: сортировка списка пользователей и аккуратные отметки прогулок в админке */
+.events-refresh-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .admin-users-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .admin-users-toolbar label{font-size:12px;color:var(--muted)}
 .admin-users-toolbar .field{width:auto;max-width:100%;min-height:36px;padding:6px 10px;font-size:13px}
@@ -554,6 +555,7 @@ function sendCloudSave(pending){
   .then(()=>retryCloudQuery(signal=>supabaseClient.from("user_app_state").upsert({user_id:pending.userId,state_json:pending.snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"}).abortSignal(signal),'Сохранение результата',5000))
   .then(result=>{
    if(result.error){console.error("Supabase save:",result.error.message);retryLater();return;}
+
    if(pending.userId===authUser?.id){ownStateBaseJson=stableJson(pending.snapshot);ownStateSaveFailed=false;}
   })
   .catch(e=>{console.error("Supabase save:",e);retryLater();})
@@ -646,7 +648,7 @@ function award(id){/* Модуль достижений временно отк�
     ?`<input class="field s2-meal-time" type="time" data-s2-snack="${idx}" value="${esc(time||'')}" aria-label="Время: ${label}" onchange="updateStage2Snack(${idx},this.value)">`
     :`<input class="field s2-meal-time" type="time" id="s2${key[0].toUpperCase()+key.slice(1)}" value="${esc(time||'')}" aria-label="Время: ${label}" onchange="updateStage2MealTime('${key}',this.value)">`;
    const del=isSnack?`<button type="button" class="s2-snack-del" title="Удалить перекус" aria-label="Удалить перекус ${idx+1}" onclick="removeStage2Snack(${idx})">×</button>`:'';
-   return `<div class="s2-meal-row${isSnack?' is-snack':''}"><b class="s2-meal-name">${label}</b>${timeInput}${del}<div class="s2-mark"><button type="button" class="${logRow?.done===true?'active':''}" onclick="setStage2Meal('${key}',true)">Выполнено</button><button type="button" class="${logRow?.done===false?'active':''}" onclick="setStage2Meal('${key}',false)">Не выполнено</button></div><small class="s2-meal-state">${status}</small></div>`;
+   return `<div class="s2-meal-row${isSnack?' is-snack':''}"><b class="s2-meal-name">${label}</b>${timeInput}<div class="s2-mark"><button type="button" class="${logRow?.done===true?'active':''}" onclick="setStage2Meal('${key}',true)">Выполнено</button><button type="button" class="${logRow?.done===false?'active':''}" onclick="setStage2Meal('${key}',false)">Не выполнено</button></div>${del}<small class="s2-meal-state">${status}</small></div>`;
   }).join('');
   if($('s2WalkTime'))$('s2WalkTime').value=w.time||'17:00';if($('s2WalkDuration'))$('s2WalkDuration').value=Number(w.duration||25);
   document.querySelectorAll('#s2WalkDays input').forEach(el=>el.checked=(w.days||[]).includes(Number(el.value)));
@@ -799,7 +801,10 @@ function renderEvents(){
   const draftAnswers={};list.querySelectorAll('.event-answer-wrap input').forEach(inp=>{if(inp.id&&inp.value)draftAnswers[inp.id]=inp.value;});
   const activeEl=document.activeElement,activeId=activeEl&&list.contains(activeEl)?activeEl.id:'';
   const selStart=activeEl&&typeof activeEl.selectionStart==='number'?activeEl.selectionStart:null,selEnd=activeEl&&typeof activeEl.selectionEnd==='number'?activeEl.selectionEnd:null;
-  const loadWarning=stale?`<div class="admin-note"><b>События пока не загрузились</b><div class="small muted" style="margin-top:5px">Проверяю список ещё раз…</div><button class="btn secondary s2-mini-btn" type="button" onclick="refreshSharedEvents(true,true)">↻ Обновить</button></div>`:"";
+  // Кнопка «Обновить» видна всегда и сразу: и при первой загрузке, и при
+  // успешном списке, и при ошибке. Не зависит от админки и от статуса загрузки.
+  const refreshBar=`<div class="events-refresh-bar"><button class="btn secondary s2-mini-btn" type="button" onclick="manualRefreshEvents(this)">↻ Обновить</button></div>`;
+  const loadWarning=stale?`<div class="admin-note"><b>События пока не загрузились</b><div class="small muted" style="margin-top:5px">Проверяю список ещё раз…</div>${refreshBar}</div>`:refreshBar;
   const detailsNote=!stale&&sharedEventDetailsLoading?'<div class="small muted" style="margin-top:10px">Уточняю участников…</div>':"";
   const staleLabel=stale&&current.length?'<div class="small muted" style="margin-top:10px">Показан последний загруженный список</div>':"";
   const emptyText=stale?'<div class="empty">События пока не загрузились. Нажми «Обновить» выше.</div>':'<div class="empty">Пока событий нет. Новое событие появится здесь после публикации администратором.</div>';
@@ -881,6 +886,7 @@ function scheduleSharedEventsRefresh(delay=300,force=false){
  sharedEventsRealtimeTimer=setTimeout(()=>{
   sharedEventsRealtimeTimer=null;
   if(!authUser||!supabaseClient)return;
+  if(!force&&inInteractiveQuiet()){scheduleSharedEventsRefresh(1500,false);return;}
   if(state.admin&&document.querySelector('[data-admin="events"]')?.classList.contains('active'))renderCloudAdminEvents($('adminContent'),{silent:true}).catch(()=>{});
   else refreshSharedEvents(false,force||delay===0).catch(()=>{});
  },delay);
@@ -902,22 +908,32 @@ function resetSharedEventsRealtime(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&authUser&&supabaseClient)scheduleSharedEventsRefresh(120,true);});
 window.addEventListener('focus',()=>{if(authUser&&supabaseClient)scheduleSharedEventsRefresh(120,true);});
-// Лёгкая сверка каждые 4 секунды: события и награды обновляются на глазах,
-// даже если Realtime для таблиц не включён в базе. Один запрос, без мигания.
+// Лёгкая сверка раз в 5 секунд: события и награды обновляются на глазах,
+// даже если Realtime для таблиц не включён в базе. Во время важных действий
+// и при скрытой вкладке опрос не выполняется.
 setInterval(()=>{
- if(document.visibilityState!=='visible'||!authUser||!supabaseClient)return;
+ if(document.visibilityState!=='visible'||!authUser||!supabaseClient||inInteractiveQuiet())return;
  if(state.admin){
   if(document.querySelector('[data-admin="events"]')?.classList.contains('active'))renderCloudAdminEvents($('adminContent'),{silent:true}).catch(()=>{});
   return;
  }
  refreshSharedEvents(false,true).catch(()=>{});
-},2500);
+},5000);
 setInterval(()=>{if(authUser?.id)checkStage2Reminders();if(!authUser?.id||!state.stageControl||state.stageControl.mode!=='auto')return;const old=Number(state.stage||1);applyNPStageClock(state,state.profile?.registeredAt);if(Number(state.stage)!==old){save();renderStats();notify('Этап программы обновлён автоматически.');}},60000);
 
 // Safely quote values embedded into inline event handlers.
 function cloudJsArg(value){
  return "'"+String(value??"").replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"\\x22").replace(/</g,"\\x3c").replace(/\r/g,"\\r").replace(/\n/g,"\\n")+"'";
 }
+// Во время важного действия (награда, отмена участия, вход, сохранение)
+// фоновые опросы на несколько секунд замолкают, чтобы не занимать медленное
+// соединение и не создавать очередь запросов.
+let interactiveQuietUntil=0;
+function beginInteractive(ms=15000){interactiveQuietUntil=Math.max(interactiveQuietUntil,Date.now()+ms);}
+function inInteractiveQuiet(){return Date.now()<interactiveQuietUntil;}
+// Действие завершилось — возвращаем фоновые опросы через секунду, не дожидаясь
+// полного окна тишины.
+function endInteractiveSoon(ms=1000){interactiveQuietUntil=Math.min(interactiveQuietUntil,Date.now()+ms);}
 // Shared account directory and events are stored in the public Supabase tables.
 async function cloudAdminQuery(makeQuery,timeoutMs=12000){
  const controller=new AbortController();let timer;
@@ -928,18 +944,26 @@ async function cloudAdminQuery(makeQuery,timeoutMs=12000){
 }
 let adminUsersLoadToken=0;
 let adminUsersRenderedKey='';
-let adminUsersSort='new',adminUsersSilentBusy=false;
+let adminUsersSort='new',adminUsersSilentBusy=false,adminLightRpcMissing=false;
 const adminUsersCache={profiles:[],states:new Map(),emails:new Map()};
+function adminUsersXpCompare(a,b,desc){
+ if(a.hasStats!==b.hasStats)return a.hasStats?-1:1;
+ if(a.hasStats){const d=desc?b.xp-a.xp:a.xp-b.xp;if(d)return d;}
+ return a.name.localeCompare(b.name,'ru',{sensitivity:'base'});
+}
 function adminUsersSortedRows(){
  const {profiles,states,emails}=adminUsersCache;
- const rows=profiles.map(u=>{const s=states.get(u.id)||{};return {u,s,name:String(u.display_name||'Участник'),email:s.email||emails.get(u.id)||'',xp:Number(s.xp||0),stage:effectiveAccountStage(s.state,u.created_at),created:String(u.created_at||'')};});
+ const rows=profiles.map(u=>{
+  const s=states.get(u.id)||{},hasStats=s.xp!==undefined&&s.xp!==null;
+  return {u,s,hasStats,name:String(u.display_name||'Участник'),email:s.email||emails.get(u.id)||'',xp:hasStats?Number(s.xp):0,stage:effectiveAccountStage(s.state,u.created_at),created:String(u.created_at||'')};
+ });
  const byName=(a,b)=>a.name.localeCompare(b.name,'ru',{sensitivity:'base'});
  rows.sort((a,b)=>{
   if(adminUsersSort==='old')return a.created.localeCompare(b.created)||byName(a,b);
   if(adminUsersSort==='name')return byName(a,b);
-  if(adminUsersSort==='xpDesc')return b.xp-a.xp||byName(a,b);
-  if(adminUsersSort==='xpAsc')return a.xp-b.xp||byName(a,b);
-  if(adminUsersSort==='stageDesc')return b.stage-a.stage||b.xp-a.xp||byName(a,b);
+  if(adminUsersSort==='xpDesc')return adminUsersXpCompare(a,b,true);
+  if(adminUsersSort==='xpAsc')return adminUsersXpCompare(a,b,false);
+  if(adminUsersSort==='stageDesc'){if(a.hasStats!==b.hasStats)return a.hasStats?-1:1;return b.stage-a.stage||b.xp-a.xp||byName(a,b);}
   return b.created.localeCompare(a.created)||byName(a,b);
  });
  return rows;
@@ -955,7 +979,7 @@ function paintAdminUsersList(force){
  adminUsersRenderedKey=key;
  rows.forEach(({u,s})=>{cloudAdminUsers.set(u.id,{state:s.state||{email:s.email||'',xp:Number(s.xp||0),stage:effectiveAccountStage(s.state,u.created_at),displayName:u.display_name||''},updatedAt:s.updated_at||null,profile:{id:u.id,display_name:u.display_name||'',role:u.role||null,created_at:u.created_at||null},registrationAt:u.created_at||null,summaryOnly:true});});
  const options=[['new','Сначала новые'],['old','Сначала старые'],['name','По имени (А → Я)'],['xpDesc','По опыту (больше → меньше)'],['xpAsc','По опыту (меньше → больше)'],['stageDesc','По этапу (старшие → младшие)']];
- host.innerHTML=`<div class="sectionhead"><h2>Пользователи</h2><span class="eyebrow">${rows.length} аккаунтов</span></div><div class="admin-users-toolbar"><label for="adminUsersSort">Сортировка</label><select class="field" id="adminUsersSort" onchange="setAdminUsersSort(this.value)">${options.map(([v,l])=>`<option value="${v}" ${v===adminUsersSort?'selected':''}>${l}</option>`).join('')}</select><button class="btn secondary" type="button" onclick="renderAdmin('users')">↻ Обновить</button></div>${rows.map(({u,s,name,email,xp,stage})=>`<div class="user-row cloud-user-row"><div class="cloud-user-main"><b>${esc(name)}</b><div class="small muted">${esc(email||'Почта не указана')} · ${xp} XP · ${esc(cloudStageNames[stage-1]||'Старт')}</div></div><div class="cloud-user-actions"><button class="btn secondary" onclick="viewCloudUser(${cloudJsArg(u.id)})">Открыть</button><button class="pencil" title="Редактировать аккаунт" aria-label="Редактировать аккаунт" onclick="openCloudUserEditor(${cloudJsArg(u.id)})">✎</button></div></div>`).join('')||'<div class="empty">Пока нет зарегистрированных аккаунтов.</div>'}`;
+ host.innerHTML=`<div class="sectionhead"><h2>Пользователи</h2><span class="eyebrow">${rows.length} аккаунтов</span></div><div class="admin-users-toolbar"><label for="adminUsersSort">Сортировка</label><select class="field" id="adminUsersSort" onchange="setAdminUsersSort(this.value)">${options.map(([v,l])=>`<option value="${v}" ${v===adminUsersSort?'selected':''}>${l}</option>`).join('')}</select><button class="btn secondary" type="button" onclick="renderAdmin('users')">↻ Обновить</button></div>${rows.map(({u,s,name,email,xp,stage,hasStats})=>`<div class="user-row cloud-user-row"><div class="cloud-user-main"><b>${esc(name)}</b><div class="small muted">${esc(email||'Почта не указана')} · ${hasStats?(xp+' XP · '+esc(cloudStageNames[stage-1]||'Старт')):'данные загружаются…'}</div></div><div class="cloud-user-actions"><button class="btn secondary" onclick="viewCloudUser(${cloudJsArg(u.id)})">Открыть</button><button class="pencil" title="Редактировать аккаунт" aria-label="Редактировать аккаунт" onclick="openCloudUserEditor(${cloudJsArg(u.id)})">✎</button></div></div>`).join('')||'<div class="empty">Пока нет зарегистрированных аккаунтов.</div>'}`;
 }
 function setAdminUsersSort(value){adminUsersSort=String(value||'new');adminUsersRenderedKey='';paintAdminUsersList(true);}
 function applyAdminSummaryRows(data){
@@ -973,57 +997,73 @@ function applyAdminSummaryRows(data){
  adminUsersCache.profiles=profiles;adminUsersCache.states=states;
  profiles.forEach(p=>{const s=states.get(p.id);if(s&&s.email)adminUsersCache.emails.set(p.id,s.email);});
 }
-function applyAdminDirectStates(profilesData,statesData){
- const profiles=(profilesData||[]).slice(),emails=adminUsersCache.emails,states=new Map(),createdById=new Map(profiles.map(p=>[p.id,p.created_at]));
+function applyAdminProfiles(profilesData){
+ const incoming=(profilesData||[]).filter(p=>p&&p.id);if(!incoming.length)return;
+ const byId=new Map(adminUsersCache.profiles.map(p=>[p.id,p]));
+ incoming.forEach(p=>{const prev=byId.get(p.id)||{};byId.set(p.id,{...prev,...p});});
+ adminUsersCache.profiles=[...byId.values()];
+}
+// Лёгкие показатели без полного state_json: список рисуется быстро даже на
+// медленном соединении, а полное состояние грузится только при открытии аккаунта.
+function applyAdminLightStats(statesData){
  (statesData||[]).forEach(r=>{
-  const st=r.state_json||{},email=st.email||st.profile?.email||emails.get(r.user_id)||'';
-  states.set(r.user_id,{state:st,xp:Number(st.xp||0),stage:effectiveAccountStage(st,createdById.get(r.user_id)||st.profile?.registeredAt||null),email,updated_at:r.updated_at||null,summaryOnly:false});
+  if(!r||!r.user_id)return;
+  const prev=adminUsersCache.states.get(r.user_id)||{},prevState=prev.state||{};
+  const xp=Number(r.xp||0),stage=Math.max(1,Math.min(5,Number(r.stage||1)));
+  const state={...prevState,xp,stage,email:r.email||prevState.email||''};
+  if(r.stageControl&&typeof r.stageControl==='object')state.stageControl=r.stageControl;
+  adminUsersCache.states.set(r.user_id,{state,xp,stage,email:state.email,updated_at:r.updated_at||prev.updated_at||null,summaryOnly:prev.summaryOnly!==false});
+  if(state.email)adminUsersCache.emails.set(r.user_id,state.email);
  });
- const seen=new Set(profiles.map(p=>p.id));
- adminUsersCache.profiles.forEach(p=>{if(!seen.has(p.id))profiles.push(p);});
- adminUsersCache.states.forEach((v,k)=>{if(!states.has(k))states.set(k,v);});
- adminUsersCache.profiles=profiles;adminUsersCache.states=states;
- states.forEach((s,id)=>{if(s.email)adminUsersCache.emails.set(id,s.email);});
 }
 async function renderCloudAdminUsers(host,options={}){
  const silent=!!options.silent;
  if(!supabaseClient||!authUser){if(!silent)host.innerHTML='<h2>Пользователи</h2><div class="empty">Аккаунты пока не загрузились. Попробуй ещё раз.</div>';return;}
  if(silent&&adminUsersSilentBusy)return;
  if(silent)adminUsersSilentBusy=true;
+ if(!silent)adminLightRpcMissing=false;
  const loadToken=++adminUsersLoadToken;
  ensureAdminUserRealtime();
  if(!silent){
   adminUsersRenderedKey='';
   if(adminUsersCache.profiles.length)paintAdminUsersList(true);
-  else host.innerHTML='<h2>Пользователи</h2><div class="muted small">Загружаю аккаунты…</div>';
+  else host.innerHTML='<h2>Пользователи</h2><div class="muted small">Загружаю список аккаунтов…</div>';
  }
  const isCurrent=()=>loadToken===adminUsersLoadToken&&activeCloudUserViewId===null&&$('adminContent')===host&&document.querySelector('[data-admin="users"]')?.classList.contains('active');
+ let painted=adminUsersCache.profiles.length>0;
+ const repaint=()=>{if(!isCurrent()||!adminUsersCache.profiles.length)return;try{paintAdminUsersList(true);painted=true;}catch(e){console.warn('Users paint:',e);}};
  try{
-  // 1. Быстрый список: сервер отдаёт только сводку (имя, XP, этап, почта, дата).
-  // Полные состояния аккаунтов грузятся отдельно и уточняют этап, не задерживая экран.
-  let summaryOk=false,directOk=false;
-  const summaryPromise=retryCloudQuery(signal=>supabaseClient.rpc('admin_user_summaries').abortSignal(signal),'Загрузка списка аккаунтов',5000,1).then(result=>{
+  // Три независимых лёгких запроса идут параллельно. Список рисуется сразу,
+  // как только пришёл любой из них, и уточняется по мере ответов.
+  let summaryOk=false,profilesOk=false,statsOk=false;
+  const summaryPromise=(!silent||!adminLightRpcMissing)?retryCloudQuery(signal=>supabaseClient.rpc('admin_user_summaries').abortSignal(signal),'Загрузка списка аккаунтов',5000,2).then(result=>{
+   if(result.error||!Array.isArray(result.data)){adminLightRpcMissing=true;return false;}
+   if(!isCurrent())return true;
+   summaryOk=true;applyAdminSummaryRows(result.data);repaint();return true;
+  }).catch(()=>false):Promise.resolve(false);
+  const profilesPromise=retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('user_id,updated_at,xp:state_json->>xp,stage:state_json->>stage,email:state_json->>email,stageControl:state_json->stageControl').abortSignal(signal),'Загрузка показателей',6000,2).then(result=>{
    if(result.error||!Array.isArray(result.data))return false;
    if(!isCurrent())return true;
-   summaryOk=true;applyAdminSummaryRows(result.data);
-   if(!directOk)paintAdminUsersList(false);
-   return true;
+   statsOk=true;applyAdminLightStats(result.data);repaint();return true;
   }).catch(()=>false);
-  if(silent){await summaryPromise;return;}
-  const directPromise=Promise.all([
-   retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('user_id,state_json,updated_at').abortSignal(signal),'Загрузка состояний аккаунтов',6000),
-   retryCloudQuery(signal=>supabaseClient.from('profiles').select('id,display_name,role,created_at').order('created_at',{ascending:false}).abortSignal(signal),'Загрузка аккаунтов',6000)
-  ]).then(([statesResult,profilesResult])=>{
-   if(statesResult.error&&profilesResult.error)return false;
+  const profilesListPromise=retryCloudQuery(signal=>supabaseClient.from('profiles').select('id,display_name,role,created_at').order('created_at',{ascending:false}).abortSignal(signal),'Загрузка аккаунтов',6000,2).then(result=>{
+   if(result.error||!Array.isArray(result.data))return false;
    if(!isCurrent())return true;
-   directOk=true;applyAdminDirectStates(profilesResult.data||[],statesResult.data||[]);paintAdminUsersList(true);
-   return true;
+   profilesOk=true;applyAdminProfiles(result.data);repaint();return true;
   }).catch(()=>false);
-  await summaryPromise;
+  if(silent){
+   await Promise.race([Promise.allSettled([summaryPromise,profilesPromise,profilesListPromise]),new Promise(r=>setTimeout(r,8000))]);
+   return;
+  }
+  const allDone=Promise.allSettled([summaryPromise,profilesPromise,profilesListPromise]);
+  const early=await Promise.race([allDone.then(()=>true),new Promise(r=>setTimeout(()=>r(false),6500))]);
   if(!isCurrent())return;
-  const okDirect=await directPromise;
-  if(!isCurrent())return;
-  if(!summaryOk&&!okDirect&&!adminUsersCache.profiles.length){
+  if(!early&&!painted){
+   host.innerHTML='<h2>Пользователи</h2><div class="muted small">Загружаю список аккаунтов… Связь медленная, но загрузка продолжается.</div><button class="btn secondary" type="button" style="margin-top:10px" onclick="renderAdmin(\'users\')">Попробовать ещё раз</button>';
+   await allDone;
+   if(!isCurrent())return;
+  }
+  if(!summaryOk&&!profilesOk&&!statsOk&&!adminUsersCache.profiles.length){
    host.innerHTML='<h2>Пользователи</h2><div class="empty">Список аккаунтов пока не загрузился.<div style="margin-top:12px"><button class="btn secondary" type="button" onclick="renderAdmin(\'users\')">Попробовать ещё раз</button></div></div>';
   }
  }finally{if(silent)adminUsersSilentBusy=false;}
@@ -1032,7 +1072,7 @@ function scheduleAdminUsersRefresh(delay=350){
  if(adminUsersListRefreshTimer)clearTimeout(adminUsersListRefreshTimer);
  adminUsersListRefreshTimer=setTimeout(()=>{
   adminUsersListRefreshTimer=null;
-  if(!authUser||!supabaseClient||activeCloudUserViewId!==null||state.admin!==true)return;
+  if(!authUser||!supabaseClient||activeCloudUserViewId!==null||state.admin!==true||inInteractiveQuiet())return;
   const host=$('adminContent');if(!host||!document.querySelector('[data-admin="users"]')?.classList.contains('active'))return;
   renderCloudAdminUsers(host,{silent:true}).catch(()=>{});
  },delay);
@@ -1091,13 +1131,13 @@ function applyLiveCloudUserUpdate(userId,row){
 }
 function ensureAdminUserRealtime(){
  // Таймер резервной сверки ставится всегда, даже если канал уже создан или не поднялся.
- if(!adminLivePollTimer)adminLivePollTimer=setInterval(adminLivePollTick,2500);
+ if(!adminLivePollTimer)adminLivePollTimer=setInterval(adminLivePollTick,3000);
  if(!supabaseClient||adminUserRealtimeChannel)return;
  try{adminUserRealtimeChannel=supabaseClient.channel('np-admin-live-user-state')
   .on('postgres_changes',{event:'*',schema:'public',table:'user_app_state'},payload=>{
    const id=payload.new?.user_id||payload.old?.user_id;if(!id)return;
    if(activeCloudUserViewId===id){if(payload.new)applyLiveCloudUserUpdate(id,payload.new);}
-   else if(activeCloudUserViewId===null){scheduleAdminUsersRefresh();}
+   else if(activeCloudUserViewId===null){scheduleAdminUsersRefresh(900);}
   })
   .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},payload=>{
    const id=payload.new?.id||payload.old?.id;if(!id)return;
@@ -1108,7 +1148,7 @@ function ensureAdminUserRealtime(){
      const cp=adminUsersCache.profiles.find(p=>p.id===id);if(cp)cp.display_name=payload.new.display_name;
      if(!adminUserEditing)renderCloudUserView(id,payload.new.display_name,activeCloudUserTab||'home');
     }
-   }else if(activeCloudUserViewId===null){scheduleAdminUsersRefresh();}
+   }else if(activeCloudUserViewId===null){scheduleAdminUsersRefresh(900);}
   }).subscribe();}
  catch(error){console.warn('Admin realtime subscription:',error);}
 }
@@ -1117,6 +1157,7 @@ function ensureAdminUserRealtime(){
 async function adminLivePollTick(){
  if(!authUser||!supabaseClient||!state.admin||adminLivePollBusy)return;
  if(document.visibilityState!=='visible')return;
+ if(inInteractiveQuiet())return;
  if(!$('admin')?.classList.contains('active'))return;
  if(activeCloudUserViewId){
   if(adminUserEditing)return;
@@ -1130,8 +1171,9 @@ async function adminLivePollTick(){
  }
  if(document.querySelector('[data-admin="users"]')?.classList.contains('active')){
   adminLiveListTick++;
-  // Список пользователей сверяем каждые 5 секунд: XP/этап/имя подтягиваются сами.
-  if(adminLiveListTick%2===0)scheduleAdminUsersRefresh(0);
+  // Список пользователей сверяем каждые ~9 секунд: XP/этап/имя подтягиваются сами,
+  // но лёгкие запросы не мешают важным действиям на медленном соединении.
+  if(adminLiveListTick%3===0)scheduleAdminUsersRefresh(0);
  }
 }
 function logCloudAdminAction(type,detail){logAction(type,detail);save();}
@@ -1245,12 +1287,14 @@ async function saveCloudUser(userId){
  if(Array.isArray(x.users)){x.users=x.users.map((u,i)=>i===0?({...u,name,email:u.email||x.email||'',theme:x.theme,weight:start,targetWeight:target,xp}):u);}
  const now=new Date().toISOString();
  let profileResult,stateResult;
+ beginInteractive(12000);
  try{
   profileResult=await cloudAdminQuery(signal=>supabaseClient.from('profiles').update({display_name:name}).eq('id',userId).abortSignal(signal),6000);
   if(profileResult.error)throw profileResult.error;
   stateResult=await cloudAdminQuery(signal=>supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:x,updated_at:now},{onConflict:'user_id'}).abortSignal(signal),6000);
   if(stateResult.error)throw stateResult.error;
  }catch(error){console.error('Profile save:',error);notify('Не получилось сохранить изменения. Попробуй ещё раз.');return;}
+ finally{endInteractiveSoon(1200);}
  r.state=x;r.liveJson=stableJson(x);r.updatedAt=now;r.profile.display_name=name;adminUserEditing=false;cloudAdminUsers.set(userId,r);
  // Сразу обновляем кэш списка, чтобы при возврате к пользователям были свежие имя, XP и этап.
  const cp=adminUsersCache.profiles.find(p=>p.id===userId);if(cp)cp.display_name=name;
@@ -1275,7 +1319,7 @@ function syncAdminEditedCurrentAccount(userId,updatedState){
  renderStats();renderDiary();renderActivityHistory();renderEvents();renderAnalytics();renderStage2Panel();
  save();
 }
-async function persistCloudAdminState(userId){const r=cloudAdminUsers.get(userId);if(!r)return false;const now=new Date().toISOString();try{const result=await cloudAdminQuery(signal=>supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:r.state,updated_at:now},{onConflict:'user_id'}).abortSignal(signal),6000);if(result.error)throw result.error;r.liveJson=stableJson(r.state);r.updatedAt=now;cloudAdminUsers.set(userId,r);const cs=adminUsersCache.states.get(userId)||{};adminUsersCache.states.set(userId,{...cs,state:r.state,xp:Number(r.state?.xp||0),stage:effectiveAccountStage(r.state,r.registrationAt||r.profile?.created_at),email:r.state?.email||r.state?.profile?.email||cs.email||'',updated_at:now,summaryOnly:false});adminUsersRenderedKey='';syncAdminEditedCurrentAccount(userId,r.state);return true;}catch(error){console.error('Account state save:',error);notify('Не получилось сохранить изменения. Попробуй ещё раз.');return false;}}
+async function persistCloudAdminState(userId){const r=cloudAdminUsers.get(userId);if(!r)return false;beginInteractive(10000);const now=new Date().toISOString();try{const result=await cloudAdminQuery(signal=>supabaseClient.from('user_app_state').upsert({user_id:userId,state_json:r.state,updated_at:now},{onConflict:'user_id'}).abortSignal(signal),6000);if(result.error)throw result.error;r.liveJson=stableJson(r.state);r.updatedAt=now;cloudAdminUsers.set(userId,r);const cs=adminUsersCache.states.get(userId)||{};adminUsersCache.states.set(userId,{...cs,state:r.state,xp:Number(r.state?.xp||0),stage:effectiveAccountStage(r.state,r.registrationAt||r.profile?.created_at),email:r.state?.email||r.state?.profile?.email||cs.email||'',updated_at:now,summaryOnly:false});adminUsersRenderedKey='';syncAdminEditedCurrentAccount(userId,r.state);return true;}catch(error){console.error('Account state save:',error);notify('Не получилось сохранить изменения. Попробуй ещё раз.');return false;}finally{endInteractiveSoon(1200);}}
 async function cloudDiaryReaction(userId,index,emoji,label){const r=cloudAdminUsers.get(userId);if(!r)return;const arr=r.state.diary||[];if(!arr[index])return;if(label)arr[index].adminReaction={emoji,label,by:'Администратор',updated:new Date().toLocaleString('ru-RU')};else delete arr[index].adminReaction;if(await persistCloudAdminState(userId)){logCloudAdminAction('Реакция на дневник',`${r.profile.display_name||'Пользователь'} · ${label||'реакция снята'}`);notify(label?'Реакция сохранена.':'Реакция снята.');renderCloudUserView(userId,r.profile.display_name||'Пользователь','diary');}}
 async function editCloudDiaryEntry(userId,index){const r=cloudAdminUsers.get(userId),entry=r?.state?.diary?.[index];if(!entry)return;const value=prompt('Текст записи:',entry.text||'');if(value===null)return;const time=prompt('Время (ЧЧ:ММ):',entry.time||'');if(time===null)return;const category=prompt('Категория:',entry.category||'Запись');if(category===null)return;if(!value.trim()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){notify('Проверь текст и время в формате ЧЧ:ММ.');return;}entry.text=value.trim();entry.time=time;entry.category=category.trim()||'Запись';if(await persistCloudAdminState(userId))renderCloudUserView(userId,r.profile.display_name||'Пользователь','diary');}
 async function deleteCloudDiaryEntry(userId,index){const r=cloudAdminUsers.get(userId);if(!r||!confirm('Удалить эту запись дневника пользователя?'))return;r.state.diary.splice(index,1);if(await persistCloudAdminState(userId)){notify('Запись удалена.');renderCloudUserView(userId,r.profile.display_name||'Пользователь','diary');}}
@@ -1467,46 +1511,123 @@ async function processExpiredEventRewards(expiredIds,accountId,force=false){
  finally{setTimeout(()=>{if(eventRewardProcessing.get(key)===now)eventRewardProcessing.delete(key);},20000);}
 }
 const eventRewardRequests=new Set();
+function eventRewardSuccessMessage(action){return action==='award'?'Награда начислена.':action==='revoke'?'Награда аннулирована.':'Награда возвращена.';}
+function eventRewardErrorMessage(error,action){
+ const msg=String(error?.message||error||'');
+ if(action==='award'&&/not ended|has not ended/i.test(msg))return 'Досрочное начисление пока недоступно. Заверши событие досрочно — тогда награда начислится участникам.';
+ if(/administrator access|permission|row-level|42501|jwt/i.test(msg))return 'Это действие доступно только администратору.';
+ if(/could not find the function|schema cache|does not exist/i.test(msg))return 'Раздел наград ещё не обновлён. Сообщи администратору.';
+ if(/participant not found/i.test(msg))return 'Участник не найден. Обнови список событий и попробуй ещё раз.';
+ if(/event not found/i.test(msg))return 'Событие не найдено. Обнови список событий.';
+ if(/timeout|timed out|abort|failed to fetch|network|превышено время/i.test(msg))return 'Связь сейчас медленная. Попробуй ещё раз через пару секунд.';
+ return 'Не получилось изменить награду. Попробуй ещё раз.';
+}
+async function applyEventRewardDirect(eventRef,person,action,expectedStatus){
+ // Резервный путь: права администратора позволяют обновить состояние участника
+ // напрямую. Оптимистичная проверка по updated_at защищает от параллельной
+ // записи и от двойного начисления, если серверная функция всё-таки применилась.
+ for(let attempt=0;attempt<3;attempt++){
+  const cur=await retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('state_json,updated_at').eq('user_id',person.userId).maybeSingle().abortSignal(signal),'Изменение награды',7000,1);
+  if(cur.error)return {ok:false,error:cur.error};
+  if(!cur.data||!cur.data.state_json)return {ok:false,error:new Error('Participant state not found')};
+  const st=JSON.parse(JSON.stringify(cur.data.state_json));
+  const rewards=st.eventRewards&&typeof st.eventRewards==='object'&&!Array.isArray(st.eventRewards)?st.eventRewards:{};
+  const entry=rewards[eventRef.id]&&typeof rewards[eventRef.id]==='object'?rewards[eventRef.id]:null;
+  const status=String(entry?.status||'');
+  if(status===expectedStatus)return {ok:true,already:true};
+  const amount=Math.max(0,Math.min(100000,Math.round(Number(eventRef.xp)||0)));
+  const entryAmount=Math.max(0,Math.min(100000,Math.round(Number(entry?.amount||0))));
+  let xp=Math.max(0,Math.round(Number(st.xp)||0)),delta=0;
+  if(action==='award'){
+   if(status)return {ok:false,error:new Error('Reward already has status: '+status)};
+   delta=amount;rewards[eventRef.id]={status:'awarded',amount,revokedAmount:0,updatedAt:new Date().toISOString()};
+  }else if(action==='revoke'){
+   if(status!=='awarded')return {ok:false,error:new Error('Reward is not awarded')};
+   const revoked=Math.min(xp,entryAmount||amount);delta=-revoked;
+   rewards[eventRef.id]={...(entry||{}),status:'revoked',amount:entryAmount||amount,revokedAmount:revoked,updatedAt:new Date().toISOString()};
+  }else if(action==='restore'){
+   if(status!=='revoked')return {ok:false,error:new Error('Reward is not revoked')};
+   const revoked=Math.max(0,Number(entry?.revokedAmount)||0);delta=revoked;
+   rewards[eventRef.id]={...(entry||{}),status:'awarded',amount:entryAmount||amount,revokedAmount:0,updatedAt:new Date().toISOString()};
+  }else return {ok:false,error:new Error('Invalid reward action')};
+  st.eventRewards=rewards;st.xp=Math.max(0,xp+delta);
+  if(delta!==0){st.xpHistory=Array.isArray(st.xpHistory)?st.xpHistory.slice():[];st.xpHistory.push({date:todayKey(),delta});}
+  const stamp=cur.data.updated_at?String(cur.data.updated_at):null;
+  const patch=signal=>{
+   let q=supabaseClient.from('user_app_state').update({state_json:st,updated_at:new Date().toISOString()}).eq('user_id',person.userId);
+   if(stamp)q=q.eq('updated_at',stamp);
+   return q.select('updated_at').abortSignal(signal);
+  };
+  const upd=await retryCloudQuery(patch,'Изменение награды',7000,1);
+  if(upd.error)return {ok:false,error:upd.error};
+  if(Array.isArray(upd.data)&&upd.data.length)return {ok:true};
+  // Строку одновременно обновил другой клиент — перечитываем и проверяем статус заново.
+ }
+ return {ok:false,error:new Error('Could not update reward after several attempts')};
+}
 async function setCloudEventReward(eventIndex,personIndex,action){
- const event=adminEvents[eventIndex],person=adminEventParticipants.filter(p=>p.eventId===event?.id)[personIndex];
+ const event=adminEvents[eventIndex],list=adminEventParticipants.filter(p=>p.eventId===event?.id),person=list[personIndex];
  if(!event||!person||!['award','revoke','restore'].includes(action))return;
  const requestKey=event.id+'|'+person.userId;if(eventRewardRequests.has(requestKey))return;eventRewardRequests.add(requestKey);
+ beginInteractive(45000);
  const ended=!!(event.ended||(event.date&&event.date<todayKey()));
  const labels={award:ended?'Начислить награду участнику?':'Начислить награду участнику досрочно? Награда сразу добавится к его опыту.',revoke:'Аннулировать ранее начисленную награду?',restore:'Вернуть аннулированную награду?'};
  if(!confirm(labels[action]||'Изменить награду?')){eventRewardRequests.delete(requestKey);return;}
+ const targetUserId=person.userId,targetEventId=event.id,eventXp=event.xp;
  const expectedStatus=action==='revoke'?'revoked':'awarded';
  const readEntry=async()=>{
-  const chk=await retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('state_json').eq('user_id',person.userId).maybeSingle().abortSignal(signal),'Проверка награды',6000,1);
+  const chk=await retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('state_json').eq('user_id',targetUserId).maybeSingle().abortSignal(signal),'Проверка награды',7000,1);
   if(chk.error)return {ok:false,status:''};
-  const entry=chk.data?.state_json?.eventRewards?.[event.id];
+  const entry=chk.data?.state_json?.eventRewards?.[targetEventId];
   return {ok:true,status:String(entry?.status||''),amount:Number(entry?.amount||0)};
  };
- let changed=false;
+ notify(action==='award'?'Начисляю награду…':action==='revoke'?'Аннулирую награду…':'Возвращаю награду…');
+ let confirmed=false,lastError=null;
  try{
-  // Один повтор при медленном ответе; таймаут увеличен, чтобы не терять успешные операции.
-  const r=await retryCloudQuery(signal=>supabaseClient.rpc('admin_set_event_reward',{p_user_id:person.userId,p_event_id:event.id,p_amount:Number(event.xp||0),p_action:action}).abortSignal(signal),'Изменение награды',10000);
-  if(r.error){
-   console.error('Event reward:',r.error);
-   // Операция могла примениться, но ответ не дойти: сверяем фактический статус награды.
-   const entry=await readEntry();
-   if(entry.ok&&entry.status===expectedStatus){changed=true;}
-   else{
+  // 1. Основной путь — серверная функция. Две попытки с проверкой фактического
+  // статуса: на медленной связи операция может успеть примениться, даже если
+  // ответ не дошёл до браузера.
+  for(let attempt=0;attempt<2&&!confirmed;attempt++){
+   try{
+    const r=await cloudAdminQuery(signal=>supabaseClient.rpc('admin_set_event_reward',{p_user_id:targetUserId,p_event_id:targetEventId,p_amount:Math.round(Number(eventXp)||0),p_action:action}).abortSignal(signal),12000);
+    if(!r.error){
+     const returned=r.data&&typeof r.data==='object'?r.data:null;
+     const returnedStatus=returned?.eventRewards?.[targetEventId]?.status;
+     if(returnedStatus===expectedStatus){confirmed=true;break;}
+     const entry=await readEntry();
+     if(entry.ok&&entry.status===expectedStatus){confirmed=true;break;}
+     lastError=new Error(returnedStatus?('Reward status is '+returnedStatus):'Reward was not applied');
+     console.warn('Event reward not applied:',lastError.message);
+     break;
+    }
+    lastError=r.error;console.error('Event reward:',r.error);
     const msg=String(r.error.message||'');
-    if(action==='award'&&/not ended|has not ended/i.test(msg))notify('Досрочное начисление пока недоступно. Заверши событие досрочно — тогда награда начислится участникам.');
-    else if(/administrator access|permission|row-level|42501|jwt/i.test(msg))notify('Это действие доступно только администратору.');
-    else if(/could not find the function|schema cache|does not exist/i.test(msg))notify('Раздел наград ещё не обновлён. Сообщи администратору.');
-    else if(/participant not found/i.test(msg))notify('Участник не найден. Обнови список событий и попробуй ещё раз.');
-    else if(/event not found/i.test(msg))notify('Событие не найдено. Обнови список событий.');
-    else if(/timeout|timed out|abort|failed to fetch|network/i.test(msg))notify('Связь сейчас медленная. Попробуй ещё раз через пару секунд.');
-    else notify('Не получилось изменить награду. Попробуй ещё раз.');
-    renderCloudAdminEvents($('adminContent'),{silent:true,force:true}).catch(()=>{});
-    return;
-   }
-  }else changed=true;
+    if(/administrator access|permission|row-level|42501|jwt|participant not found|event not found|invalid reward action/i.test(msg))break;
+    if(action==='award'&&/not ended|has not ended/i.test(msg))break;
+   }catch(error){lastError=error;console.error('Event reward:',error);}
+   const entry=await readEntry();
+   if(entry.ok&&entry.status===expectedStatus){confirmed=true;break;}
+  }
+  // 2. Резервный путь — прямое обновление состояния участника, если функция
+  // недоступна или не ответила.
+  if(!confirmed){
+   const entry=await readEntry();
+   if(entry.ok&&entry.status===expectedStatus)confirmed=true;
+  }
+  if(!confirmed){
+   const direct=await applyEventRewardDirect({id:targetEventId,xp:eventXp},person,action,expectedStatus);
+   if(direct.ok)confirmed=true;
+   else if(direct.error){console.warn('Event reward direct:',direct.error);if(!lastError)lastError=direct.error;}
+  }
+  if(!confirmed){
+   notify(eventRewardErrorMessage(lastError,action));
+   renderCloudAdminEvents($('adminContent'),{silent:true,force:true}).catch(()=>{});
+   return;
+  }
   // Если админ изменил награду самому себе — сразу берём свежий XP с сервера,
   // чтобы запись журнала не вернула старое значение обратно.
-  if(changed&&person.userId===authUser?.id){
-   const own=await retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('state_json').eq('user_id',authUser.id).maybeSingle().abortSignal(signal),'Обновление данных аккаунта',5000,1);
+  if(targetUserId===authUser?.id){
+   const own=await retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('state_json').eq('user_id',authUser.id).maybeSingle().abortSignal(signal),'Обновление данных аккаунта',6000,1);
    if(own.data?.state_json){
     const ke=state.events,kp=state.eventParticipants,ka=state.admin;
     state={...freshState(),...own.data.state_json};normalizeLoadedState();stage2Data();
@@ -1517,15 +1638,15 @@ async function setCloudEventReward(eventIndex,personIndex,action){
   }
   logCloudAdminAction('Награда события',`${person.name} · ${event.title} · ${action}`);
   await renderCloudAdminEvents($('adminContent'),{silent:true,force:true});
-  refreshSharedEvents(false,true).catch(()=>{});
-  notify(action==='award'?'Награда начислена.':action==='revoke'?'Награда аннулирована.':'Награда возвращена.');
+  refreshSharedEvents(true,true,true).catch(()=>{});
+  notify(eventRewardSuccessMessage(action));
  }catch(error){
   console.error('Event reward:',error);
-  try{const entry=await readEntry();if(entry.ok&&entry.status===expectedStatus)changed=true;}catch(e){}
-  if(changed){notify(action==='award'?'Награда начислена.':action==='revoke'?'Награда аннулирована.':'Награда возвращена.');renderCloudAdminEvents($('adminContent'),{silent:true,force:true}).catch(()=>{});}
-  else notify('Не получилось изменить награду. Попробуй ещё раз.');
+  try{const entry=await readEntry();if(entry.ok&&entry.status===expectedStatus)confirmed=true;}catch(e){}
+  if(confirmed){notify(eventRewardSuccessMessage(action));renderCloudAdminEvents($('adminContent'),{silent:true,force:true}).catch(()=>{});}
+  else notify(eventRewardErrorMessage(error,action));
  }
- finally{eventRewardRequests.delete(requestKey);}
+ finally{eventRewardRequests.delete(requestKey);endInteractiveSoon(1200);}
 }
 let sharedEventsRefreshPromise=null,sharedEventDetailsPromise=null,sharedEventsSignature='',sharedEventDetailsAt=0;
 let eventRewardTimer=null;
@@ -1583,7 +1704,7 @@ async function syncOwnStateFromServer(){
  if(cloudSavePending||cloudSaveTimer||cloudSaveInFlight)return false;
  const accountId=authUser.id;ownStateSyncBusy=true;
  try{
-  const res=await supabaseClient.from('user_app_state').select('state_json,updated_at').eq('user_id',accountId).maybeSingle();
+  const res=await retryCloudQuery(signal=>supabaseClient.from('user_app_state').select('state_json,updated_at').eq('user_id',accountId).maybeSingle().abortSignal(signal),'Проверка обновлений аккаунта',8000,1);
   if(res.error||!res.data?.state_json||authUser?.id!==accountId||!cloudReady)return false;
   if(cloudSavePending||cloudSaveTimer||cloudSaveInFlight||ownStateSaveFailed)return false;
   const remote=res.data.state_json;
@@ -1604,14 +1725,22 @@ async function syncOwnStateFromServer(){
  }catch(error){console.warn('Own state sync:',error);return false;}
  finally{ownStateSyncBusy=false;}
 }
-setInterval(()=>{if(document.visibilityState==='visible'&&authUser&&supabaseClient&&!state.admin)syncOwnStateFromServer().catch(()=>{});},2500);
-async function refreshSharedEvents(showError=false,force=false){
+setInterval(()=>{if(document.visibilityState==='visible'&&!inInteractiveQuiet()&&authUser&&supabaseClient&&!state.admin)syncOwnStateFromServer().catch(()=>{});},5000);
+async function manualRefreshEvents(btn){
+ if(btn){btn.disabled=true;btn.textContent='Обновляю…';}
+ beginInteractive(12000);
+ try{await refreshSharedEvents(true,true,true);}
+ finally{endInteractiveSoon(800);setTimeout(()=>{const b=document.querySelector('#eventsList .events-refresh-bar button');if(b){b.disabled=false;b.textContent='↻ Обновить';}},300);}
+}
+async function refreshSharedEvents(showError=false,force=false,priority=false){
  if(!supabaseClient||!authUser)return false;
  const accountId=authUser.id;
  if(sharedEventsRefreshPromise)return sharedEventsRefreshPromise;
  const now=Date.now();
  // Защита от шторма: частые сигналы не запускают запрос чаще, чем раз в 0,6 секунды.
  if(!force&&now<sharedEventsCooldownUntil)return false;
+ // Фоновое обновление не мешает важному действию; ручное (priority) — выполняется всегда.
+ if(!priority&&!showError&&inInteractiveQuiet())return false;
  sharedEventsCooldownUntil=now+600;
  sharedEventsRefreshPromise=(async()=>{
   sharedEventsLoadError='';
@@ -1656,6 +1785,7 @@ async function joinEvent(i){
  const answer=event.question?String($('eventAnswer_'+i)?.value||'').trim():'';
  if(event.question&&!answer){notify('Сначала введи ответ на вопрос события.');$('eventAnswer_'+i)?.focus();return;}
  const userId=authUser.id;
+ beginInteractive(15000);
  const card=document.querySelectorAll('#eventsList .eventcard')[i];const button=card?.querySelector('.event-actions button');
  if(button){button.disabled=true;button.textContent='Записываю…';}
  eventJoinRequests.set(eventId,true);
@@ -1677,7 +1807,7 @@ async function joinEvent(i){
   console.error('Event participation failed:',err);
   notify('Не получилось записаться. Попробуй ещё раз.');
   renderEvents();
- }finally{eventJoinRequests.delete(eventId);}
+ }finally{eventJoinRequests.delete(eventId);endInteractiveSoon(1200);}
 }
 const eventLeaveRequests=new Map();
 async function leaveEvent(i){
@@ -1691,8 +1821,9 @@ async function leaveEvent(i){
  if(!confirm('Точно отменить участие? Твой ответ и место в списке участников будут удалены.'))return;
  const userId=authUser.id,userKey=String(userId).trim().toLowerCase();
  eventLeaveRequests.set(eventId,true);
+ beginInteractive(30000);
  try{
-  let r=await retryCloudQuery(signal=>supabaseClient.rpc('cancel_event_participation',{p_event_id:eventId}).abortSignal(signal),'Отмена участия',8000);
+  let r=await retryCloudQuery(signal=>supabaseClient.rpc('cancel_event_participation',{p_event_id:eventId}).abortSignal(signal),'Отмена участия',10000,2);
   if(r.error&&/could not find the function|schema cache|does not exist/i.test(String(r.error.message||''))){
    r=await retryCloudQuery(signal=>supabaseClient.from('event_participants').delete().eq('event_id',eventId).eq('user_id',userId).abortSignal(signal),'Отмена участия',8000);
   }
@@ -1710,7 +1841,7 @@ async function leaveEvent(i){
   else if(/could not find the function|schema cache|does not exist/i.test(msg))notify('Отмена участия пока не подключена. Сообщи администратору — он обновит систему.');
   else notify('Не получилось отменить участие. Попробуй ещё раз.');
   loadSharedEventDetails(userId).catch(()=>{});
- }finally{eventLeaveRequests.delete(eventId);}
+ }finally{eventLeaveRequests.delete(eventId);endInteractiveSoon(1200);}
 }
 let eventPublishInFlight=false;
 // Единая точка публикации/изменения события — saveCloudEvent() ниже.
